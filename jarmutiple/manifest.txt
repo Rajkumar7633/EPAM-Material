@@ -1,0 +1,3 @@
+Main-Class: com.epam.app.MainApp
+Class-Path: util.jar
+

@@ -1,0 +1,111 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: codeval
+      POSTGRES_USER: codeval
+      POSTGRES_PASSWORD: Raj@1234
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports:
+      - "9092:9092"
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  agent-service:
+    image: python:3.11-slim
+    working_dir: /workspace/agent-service
+    env_file:
+      - ../../.env.example
+      - ../../.env.secrets
+    environment:
+      EPAM_DIAL_API_KEY: ${EPAM_DIAL_API_KEY:-}
+      EPAM_DIAL_ENDPOINT: ${EPAM_DIAL_ENDPOINT:-}
+      AGENT_LLM_PROVIDER: ${AGENT_LLM_PROVIDER:-epam}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-flash}
+    command: >
+      sh -c "pip install -r requirements.txt &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8090"
+    volumes:
+      - ../../agent-service:/workspace/agent-service
+    ports:
+      - "8090:8090"
+
+  candidate-service:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /workspace
+    env_file:
+      - ../../.env.example
+      - ../../.env.secrets
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/codeval
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-noreply@assessment.platform}
+      MAIL_SMTP_AUTH: "true"
+      MAIL_SMTP_STARTTLS_ENABLE: "true"
+      MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      CANDIDATE_UI_BASE: ${CANDIDATE_UI_BASE:-http://localhost:3000}
+    command: >
+      sh -c "mvn -q -f backend/services/candidate-service/pom.xml spring-boot:run"
+    volumes:
+      - ../../:/workspace
+    ports:
+      - "8083:8083"
+    depends_on:
+      - kafka
+
+  test-management-service:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /workspace
+    env_file:
+      - ../../.env.example
+      - ../../.env.secrets
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/codeval
+      SPRING_DATASOURCE_USERNAME: codeval
+      SPRING_DATASOURCE_PASSWORD: Raj@1234
+      AGENT_SERVICE_BASE_URL: http://agent-service:8090
+      AGENT_SERVICE_TIMEOUT_MS: ${AGENT_SERVICE_TIMEOUT_MS:-10000}
+    command: >
+      sh -c "mvn -q -f backend/services/test-management-service/pom.xml spring-boot:run"
+    volumes:
+      - ../../:/workspace
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - agent-service

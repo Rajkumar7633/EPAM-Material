@@ -1,0 +1,34 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: execution-service
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/codeval}
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+scoring:
+  service:
+    url: ${SCORING_SERVICE_URL:http://localhost:8085}
+
+execution:
+  default-total-testcases: ${EXECUTION_DEFAULT_TOTAL_TESTCASES:10}
+  queue-batch-size: ${EXECUTION_QUEUE_BATCH_SIZE:25}
+  idempotency-ttl-seconds: ${EXECUTION_IDEMPOTENCY_TTL_SECONDS:3600}
+  judge0:
+    enabled: ${EXECUTION_JUDGE0_ENABLED:false}
+    endpoint: ${EXECUTION_JUDGE0_ENDPOINT:http://localhost:2358/submissions}
+    api-key: ${EXECUTION_JUDGE0_API_KEY:}
+    timeout-ms: ${EXECUTION_JUDGE0_TIMEOUT_MS:4000}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui

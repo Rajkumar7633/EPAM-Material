@@ -1,0 +1,2 @@
+io.qameta.allure.junitplatform.AllureJunitPlatform
+com.epam.edp.demo.testsupport.AllureEnrichmentListener

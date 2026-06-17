@@ -1,0 +1,24 @@
+# Build output
+/target/
+
+# Compiled classes
+**/*.class
+
+# IDE files
+/.idea/
+*.iml
+/.project
+/.classpath
+/.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Maven wrapper
+.mvn/
+mvnw
+mvnw.cmd

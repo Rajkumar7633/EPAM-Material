@@ -1,0 +1,52 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          "[/**]":
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+      routes:
+        - id: auth-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/auth/**
+        - id: test-management-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/test-management/**
+        - id: candidate-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/candidate/**
+        - id: execution-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/execution/**
+        - id: scoring-analytics-service
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/scoring/**
+        - id: admin-question-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/admin/**
+        - id: agent-service
+          uri: http://localhost:8090
+          predicates:
+            - Path=/api/agent/**
+          filters:
+            - StripPrefix=2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

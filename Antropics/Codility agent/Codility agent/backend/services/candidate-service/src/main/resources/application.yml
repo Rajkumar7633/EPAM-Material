@@ -1,0 +1,46 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: candidate-service
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/codeval}
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:rg7633023155@gmail.com}
+    password: ${MAIL_PASSWORD:bwuu oyio mbqa qkis}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
+            required: ${MAIL_SMTP_STARTTLS_REQUIRED:true}
+
+app:
+  mail:
+    from: ${MAIL_FROM:rg7633023155@gmail.com}
+  candidate-ui-base: ${CANDIDATE_UI_BASE:http://localhost:3000}
+
+proctoring:
+  auto-submit-threshold: ${PROCTORING_AUTO_SUBMIT_THRESHOLD:80}
+
+rate-limit:
+  # Set true when Redis is available (see infra/docker docker-compose redis :6379).
+  enabled: ${RATE_LIMIT_ENABLED:false}
+  session-requests-per-window: ${RATE_LIMIT_SESSION_REQUESTS_PER_WINDOW:180}
+  window-seconds: ${RATE_LIMIT_WINDOW_SECONDS:60}
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui

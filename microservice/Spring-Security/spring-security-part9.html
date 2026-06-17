@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 9 — Microservices Security, API Gateways & Distributed Authentication</title>
+<style>
+  :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;--yellow:#e3b341;--accent:#1f6feb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--cyan);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--cyan);border-left-color:var(--cyan);background:rgba(57,211,83,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:920px;margin:0 auto;padding:40px 40px 80px;}
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:34px;font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:600px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.c{border-color:var(--cyan);color:var(--cyan);}.badge.b{border-color:var(--blue);color:var(--blue);}.badge.g{border-color:var(--green);color:var(--green);}.badge.o{border-color:var(--orange);color:var(--orange);}
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#000;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}.sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--yellow);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}li{margin-bottom:5px;color:#c9d1d9;}strong{color:var(--text);}
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}.card.green{border-left:4px solid var(--green);}.card.red{border-left:4px solid var(--red);}.card.orange{border-left:4px solid var(--orange);}.card.purple{border-left:4px solid var(--purple);}.card.cyan{border-left:4px solid var(--cyan);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+  .ibox{background:linear-gradient(135deg,rgba(57,211,83,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(188,140,255,.04),rgba(88,166,255,.04));border:1px solid var(--purple);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .analogy .lbl{color:var(--purple);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:7px;}
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .flow{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;margin:15px 0;}
+  .flow-title{color:var(--text2);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+  .flow-steps{display:flex;flex-direction:column;gap:0;}
+  .flow-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;}
+  .flow-step:not(:last-child){border-bottom:1px solid var(--border);}
+  .step-num{background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;}
+  .step-content{flex:1;}
+  .step-label{font-weight:600;color:var(--text);font-size:14px;}
+  .step-desc{color:var(--text2);font-size:13px;margin-top:2px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+  @media(max-width:768px){.grid2{grid-template-columns:1fr;}.sidebar{display:none;}.main{padding:20px;}}
+  .compare{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  .compare th{background:var(--bg3);color:var(--text2);padding:10px 14px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);}
+  .compare td{padding:10px 14px;border-bottom:1px solid var(--border);color:#c9d1d9;}
+  .compare tr:last-child td{border-bottom:none;}
+  details{margin:10px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  summary{padding:12px 15px;cursor:pointer;font-weight:600;background:var(--bg2);color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  summary::after{content:'▼';font-size:12px;color:var(--text2);}
+  details[open] summary::after{content:'▲';}
+  details .inner{padding:15px;background:var(--bg);border-top:1px solid var(--border);}
+  .arch{display:flex;align-items:center;gap:8px;margin:16px 0;flex-wrap:wrap;}
+  .arch-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;font-weight:600;text-align:center;min-width:110px;}
+  .arch-box.gateway{border-color:var(--cyan);color:var(--cyan);}
+  .arch-box.auth{border-color:var(--green);color:var(--green);}
+  .arch-box.service{border-color:var(--blue);color:var(--blue);}
+  .arch-box.client{border-color:var(--orange);color:var(--orange);}
+  .arch-arrow{color:var(--text2);font-size:18px;font-weight:300;}
+</style>
+</head>
+<body>
+<div id="pb" class="pb"></div>
+<div class="layout">
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Part 9</div>
+    <div class="sb-title">Microservices Security & Distributed Auth</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#monolith" class="nav-item">1. Why Monolith Security Breaks</a>
+  <a href="#ms-arch" class="nav-item">2. Microservices Architecture</a>
+  <a href="#gateway" class="nav-item">3. API Gateway Security</a>
+  <a href="#auth-server" class="nav-item">4. Centralized Auth Server</a>
+  <a href="#jwt-ms" class="nav-item">5. JWT in Microservices</a>
+  <a href="#resource-server" class="nav-item">6. OAuth2 Resource Server</a>
+  <a href="#propagation" class="nav-item">7. Token Propagation</a>
+  <a href="#inter-service" class="nav-item">8. Inter-Service Security</a>
+  <a href="#authz-prop" class="nav-item">9. Role & Authz Propagation</a>
+  <a href="#spring-gateway" class="nav-item">10. Spring Cloud Gateway</a>
+  <a href="#token-lifecycle" class="nav-item">11. Token Lifecycle</a>
+  <a href="#bigflow" class="nav-item">12. Complete Flow</a>
+  <a href="#zerotrust" class="nav-item">13. Zero Trust</a>
+  <a href="#failures" class="nav-item">14. Real-World Failures</a>
+  <a href="#interview" class="nav-item">Interview Questions</a>
+  <a href="#quiz" class="nav-item">Quiz</a>
+  <a href="#memory" class="nav-item">Never Forget</a>
+</nav>
+
+<main class="main">
+<div class="hero">
+  <h1>Spring Security Part 9</h1>
+  <p class="sub">Microservices Security, API Gateways & Distributed Authentication — where tokens do the traveling so sessions don't have to</p>
+  <div class="badges">
+    <span class="badge c">API Gateway</span>
+    <span class="badge b">JWT Propagation</span>
+    <span class="badge g">Resource Server</span>
+    <span class="badge o">Inter-Service Auth</span>
+    <span class="badge c">Zero Trust</span>
+    <span class="badge b">Distributed Authz</span>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<div class="section" id="monolith">
+  <div class="sec-hdr">
+    <div class="sec-num">1</div>
+    <div><div class="sec-title">Why Monolith Session Auth Breaks in Microservices</div><div class="sec-sub">Sessions work in one process. Distributed systems have many.</div></div>
+  </div>
+  <p>In a monolith, everything lives in one process. When a user logs in, Spring creates a session on the server. Every subsequent request reads that session from memory — easy, fast, works perfectly.</p>
+  <p>Now split that monolith into 10 microservices. Each service is a separate JVM. When the user's request hits Service B, Service B has no idea about the session created by the Auth module — <strong>it's in Service A's memory</strong>.</p>
+  <div class="grid2">
+    <div class="card orange"><div class="card-title">Monolith session (works fine)</div><ul><li>Login → session stored in memory</li><li>Every request hits same JVM</li><li>Session found → user authenticated</li><li>No coordination needed</li></ul></div>
+    <div class="card red"><div class="card-title">Microservices + sessions (breaks)</div><ul><li>Login → session in Auth Service</li><li>Next request hits Order Service</li><li>Order Service has no session storage</li><li>User appears unauthenticated ❌</li></ul></div>
+  </div>
+  <h2>The "solutions" that don't scale well</h2>
+  <ul>
+    <li><strong>Sticky sessions:</strong> Route same user always to same instance. Breaks with scaling, instance crashes, rolling deployments.</li>
+    <li><strong>Shared session store (Redis):</strong> All services share session data in Redis. Works, but every auth check = a Redis call. Centralized bottleneck. Latency added.</li>
+  </ul>
+  <div class="defense-box" style="background:rgba(57,211,83,.05);border:1px solid rgba(57,211,83,.3);border-radius:10px;padding:15px 17px;margin:15px 0;">
+    <div style="color:var(--cyan);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;">✅ Why JWT won</div>
+    <p>JWT is <strong>self-contained</strong>. The token carries the user's identity and roles inside it. Any service can validate it independently — no shared store, no network call, no coordination. This is why distributed systems love JWT.</p>
+  </div>
+  <div class="analogy">
+    <div class="lbl">🎯 One-liner to remember</div>
+    <p><strong>"Sessions stay, JWTs travel."</strong> Sessions live on the server. JWTs live with the client and move freely across any service that knows the secret.</p>
+  </div>
+</div>
+
+<!-- SECTION 2 -->
+<div class="section" id="ms-arch">
+  <div class="sec-hdr">
+    <div class="sec-num">2</div>
+    <div><div class="sec-title">Microservices Security Architecture</div><div class="sec-sub">How security responsibility is divided across services</div></div>
+  </div>
+  <p>In a well-designed microservices system, security responsibility is layered — each layer has a specific job:</p>
+  <div class="arch">
+    <div class="arch-box client">Client<br/><small style="font-weight:400;font-size:11px">Browser/Mobile</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box gateway">API Gateway<br/><small style="font-weight:400;font-size:11px">Auth + Routing</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box auth">Auth Service<br/><small style="font-weight:400;font-size:11px">Login + JWT</small></div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box service">Microservices<br/><small style="font-weight:400;font-size:11px">Business Logic</small></div>
+  </div>
+  <table class="compare">
+    <tr><th>Layer</th><th>Responsibility</th></tr>
+    <tr><td><strong>Client</strong></td><td>Stores JWT, sends it in Authorization header on every request</td></tr>
+    <tr><td><strong>API Gateway</strong></td><td>First line of defense — validates JWT, rate limits, routes to correct service</td></tr>
+    <tr><td><strong>Auth Service</strong></td><td>Handles login, issues JWTs, manages refresh tokens, user management</td></tr>
+    <tr><td><strong>Microservices</strong></td><td>Validate JWT independently, enforce authorization for their own endpoints</td></tr>
+  </table>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>Key principle:</strong> Microservices don't call the Auth Service to validate tokens — they validate locally using the public key or shared secret. This keeps services independent and fast.</div></div>
+</div>
+
+<!-- SECTION 3 -->
+<div class="section" id="gateway">
+  <div class="sec-hdr">
+    <div class="sec-num">3</div>
+    <div><div class="sec-title">API Gateway Security</div><div class="sec-sub">One entry point to rule them all</div></div>
+  </div>
+  <p>Without a gateway, clients talk directly to each microservice. Every service must handle auth, rate limiting, CORS, and routing. That's code duplication and inconsistent security. The API Gateway centralizes all of this.</p>
+  <div class="flow">
+    <div class="flow-title">What the API Gateway does for every request</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">Receive request from client</div><div class="step-desc">Single entry point — clients never talk to microservices directly</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">Validate JWT</div><div class="step-desc">Check token signature, expiry, issuer — reject invalid tokens immediately (401)</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">Rate limiting check</div><div class="step-desc">Count requests per user/IP — block if exceeded (429)</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Route to correct service</div><div class="step-desc">Based on path: /orders/* → Order Service, /users/* → User Service</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">Forward token downstream</div><div class="step-desc">Pass original JWT (or enriched headers) to the target microservice</div></div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card green"><div class="card-title">✅ Benefits of Gateway</div><ul><li>Centralized auth — no duplication</li><li>Services only reachable via gateway</li><li>Consistent rate limiting</li><li>Single place to add security policies</li></ul></div>
+    <div class="card red"><div class="card-title">⚠️ Gateway is not enough alone</div><ul><li>Gateway can be bypassed if services have open ports</li><li>Gateway validates token format — services still check authorization</li><li>Defense-in-depth: gateway + service-level auth</li></ul></div>
+  </div>
+</div>
+
+<!-- SECTION 4 -->
+<div class="section" id="auth-server">
+  <div class="sec-hdr">
+    <div class="sec-num">4</div>
+    <div><div class="sec-title">Centralized Authentication Server</div><div class="sec-sub">One place to login. Tokens work everywhere.</div></div>
+  </div>
+  <p>Instead of each microservice having its own user database and login logic, a centralized Auth Server handles all identity concerns. Services trust tokens issued by this server.</p>
+  <div class="grid2">
+    <div class="card cyan"><div class="card-title">Auth Server responsibilities</div><ul><li>User registration and management</li><li>Login and credential validation</li><li>JWT issuance and signing</li><li>Refresh token lifecycle</li><li>Password reset, MFA</li></ul></div>
+    <div class="card blue"><div class="card-title">Popular options</div><ul><li><strong>Keycloak</strong> — open source, self-hosted</li><li><strong>Auth0</strong> — cloud SaaS</li><li><strong>Okta</strong> — enterprise SaaS</li><li><strong>Custom Spring app</strong> — full control</li><li><strong>AWS Cognito</strong> — managed</li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">Login flow with centralized Auth Server</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">User sends credentials to Auth Server</div><div class="step-desc">POST /auth/login with username + password</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">Auth Server validates and issues JWT</div><div class="step-desc">Signs token with private key (asymmetric) or shared secret (symmetric)</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">Client stores JWT</div><div class="step-desc">In memory (recommended) or localStorage (less secure)</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">All future requests use this JWT</div><div class="step-desc">Any microservice validates it independently — no login needed again</div></div></div>
+    </div>
+  </div>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>Asymmetric signing (RSA/EC):</strong> Auth Server signs with <strong>private key</strong>. All services verify with <strong>public key</strong>. Services only need the public key — no shared secret. Compromise of one service doesn't compromise the signing key.</div></div>
+</div>
+
+<!-- SECTION 5 -->
+<div class="section" id="jwt-ms">
+  <div class="sec-hdr">
+    <div class="sec-num">5</div>
+    <div><div class="sec-title">JWT in Microservices</div><div class="sec-sub">Self-contained tokens — no phone-home to verify</div></div>
+  </div>
+  <p>JWT contains everything a service needs to authenticate a user: user ID, roles, token expiry, issuer. No database lookup, no network call to Auth Server required for validation.</p>
+  <pre><code>// Typical JWT payload in a microservices system
+{
+  "sub": "user-uuid-123",           // user identifier
+  "iss": "https://auth.myapp.com",  // which auth server issued this
+  "aud": ["order-service", "user-service"], // which services accept this token
+  "roles": ["ROLE_USER", "ROLE_PREMIUM"],   // user's roles
+  "tenantId": "company-abc",        // for multi-tenant apps
+  "exp": 1751000000,                // expiry (15 min from issue)
+  "iat": 1750999100                 // issued at
+}</code></pre>
+  <div class="grid2">
+    <div class="card green"><div class="card-title">✅ JWT advantages in microservices</div><ul><li>No shared session store needed</li><li>Any service validates independently</li><li>Works across language boundaries (Node.js, Python, Java)</li><li>Carries roles/claims — no DB lookup for authorization</li></ul></div>
+    <div class="card orange"><div class="card-title">⚠️ JWT limitations</div><ul><li>Cannot revoke before expiry without extra infrastructure</li><li>Token grows large with many claims — HTTP overhead</li><li>Secret compromise = all tokens compromised</li><li>Use short expiry (15 min) to limit blast radius</li></ul></div>
+  </div>
+  <div class="analogy">
+    <div class="lbl">🎫 Analogy</div>
+    <p>JWT = concert wristband. You get it at the entrance (Auth Server). Every zone of the venue (microservice) checks the wristband locally — no one calls the entrance booth to verify it every time. The wristband has your access level printed on it.</p>
+  </div>
+</div>
+
+<!-- SECTION 6 -->
+<div class="section" id="resource-server">
+  <div class="sec-hdr">
+    <div class="sec-num">6</div>
+    <div><div class="sec-title">OAuth2 Resource Server</div><div class="sec-sub">The Spring way to make a microservice that accepts JWT</div></div>
+  </div>
+  <p>In OAuth2 terminology, a microservice that <em>serves resources</em> (data, APIs) and <em>validates tokens</em> is called a <strong>Resource Server</strong>. Spring Security makes this easy.</p>
+  <h2>Configuring a Resource Server</h2>
+  <pre><code># application.properties
+# Option 1: Symmetric key (shared secret)
+spring.security.oauth2.resourceserver.jwt.secret=yourSharedSecretKey
+
+# Option 2: Asymmetric (public key from Auth Server)
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri=https://auth.myapp.com/.well-known/jwks.json
+# Spring auto-fetches public keys and caches them</code></pre>
+  <pre><code>@Configuration
+@EnableWebSecurity
+public class ResourceServerConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthConverter()))
+            )
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/public/**").permitAll()
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .anyRequest().authenticated()
+            );
+        return http.build();
+    }
+
+    @Bean
+    public JwtAuthenticationConverter jwtAuthConverter() {
+        JwtGrantedAuthoritiesConverter authConverter = new JwtGrantedAuthoritiesConverter();
+        authConverter.setAuthoritiesClaimName("roles"); // read roles from this JWT claim
+        authConverter.setAuthorityPrefix("");           // don't add extra prefix
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authConverter);
+        return converter;
+    }
+}</code></pre>
+  <div class="flow">
+    <div class="flow-title">What happens when a request hits a Resource Server</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">Request arrives with Authorization: Bearer &lt;token&gt;</div><div class="step-desc">BearerTokenAuthenticationFilter intercepts the request</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">JWT signature verified</div><div class="step-desc">Using the configured public key or JWKS endpoint</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">Claims validated</div><div class="step-desc">Expiry (exp), issuer (iss), audience (aud) — all checked</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Authentication object created</div><div class="step-desc">JwtAuthenticationConverter maps claims to GrantedAuthorities</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">SecurityContext populated</div><div class="step-desc">User is now authenticated — controller executes</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 7 -->
+<div class="section" id="propagation">
+  <div class="sec-hdr">
+    <div class="sec-num">7</div>
+    <div><div class="sec-title">Token Propagation</div><div class="sec-sub">How the user's identity travels across multiple services</div></div>
+  </div>
+  <p>Service A often needs to call Service B (e.g., Order Service calling Payment Service). The JWT from the original request must travel forward so Service B also knows who the user is.</p>
+  <div class="arch" style="flex-direction:column;align-items:flex-start;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="arch-box client">Client</div>
+      <div class="arch-arrow">→ JWT →</div>
+      <div class="arch-box gateway">Gateway</div>
+      <div class="arch-arrow">→ JWT →</div>
+      <div class="arch-box service" style="border-color:var(--blue)">Order Service</div>
+      <div class="arch-arrow">→ JWT →</div>
+      <div class="arch-box service" style="border-color:var(--purple);color:var(--purple)">Payment Service</div>
+    </div>
+    <p style="margin-top:10px;color:var(--text2);font-size:13px;">The same JWT is forwarded at each hop — preserving user identity and roles throughout the call chain.</p>
+  </div>
+  <h2>Implementing token propagation in Spring</h2>
+  <pre><code>// Extract token from incoming request and forward it
+@Service
+public class OrderService {
+
+    private final PaymentClient paymentClient;
+
+    public Order createOrder(OrderRequest req, String jwtToken) {
+        // Call Payment Service with the same JWT
+        PaymentResponse payment = paymentClient.processPayment(
+            req.getAmount(),
+            "Bearer " + jwtToken  // forward the token
+        );
+        // ...
+    }
+}
+
+// Using Feign Client with token propagation
+@FeignClient(name = "payment-service", configuration = FeignSecurityConfig.class)
+public interface PaymentClient {
+    @PostMapping("/payments")
+    PaymentResponse processPayment(@RequestBody PaymentRequest req,
+                                   @RequestHeader("Authorization") String token);
+}</code></pre>
+  <h2>Automatic propagation with RequestContextHolder</h2>
+  <pre><code>// A cleaner approach: intercept all Feign calls and auto-add the token
+@Bean
+public RequestInterceptor jwtPropagationInterceptor() {
+    return requestTemplate -> {
+        ServletRequestAttributes attrs =
+            (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attrs != null) {
+            String authHeader = attrs.getRequest().getHeader("Authorization");
+            if (authHeader != null) {
+                requestTemplate.header("Authorization", authHeader);
+            }
+        }
+    };
+}</code></pre>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div>Never generate a new token inside a service to call downstream services. Always propagate the original user's token — this preserves the user's identity and audit trail.</div></div>
+</div>
+
+<!-- SECTION 8 -->
+<div class="section" id="inter-service">
+  <div class="sec-hdr">
+    <div class="sec-num">8</div>
+    <div><div class="sec-title">Inter-Service Security</div><div class="sec-sub">Services calling services — who do you trust?</div></div>
+  </div>
+  <p>Sometimes services communicate without a user involved (batch jobs, scheduled tasks, async processing). These machine-to-machine calls need their own authentication.</p>
+  <div class="grid2">
+    <div class="card blue"><div class="card-title">Option 1: Service Account JWT</div><p>Each service has its own set of credentials. Auth Server issues a service-level JWT. Other services validate it. The token identifies the calling service, not a user.</p></div>
+    <div class="card blue"><div class="card-title">Option 2: OAuth2 Client Credentials</div><p>Service registers as an OAuth2 client. Uses client_id + client_secret to get an access token from Auth Server. Token carries service identity, not user identity.</p></div>
+  </div>
+  <pre><code>// OAuth2 Client Credentials flow for service-to-service
+spring.security.oauth2.client.registration.order-service.client-id=${SERVICE_CLIENT_ID}
+spring.security.oauth2.client.registration.order-service.client-secret=${SERVICE_CLIENT_SECRET}
+spring.security.oauth2.client.registration.order-service.authorization-grant-type=client_credentials
+spring.security.oauth2.client.registration.order-service.scope=internal</code></pre>
+  <h2>mTLS — mutual TLS</h2>
+  <p>Both sides present certificates. Even more secure than token-based — proves service identity at the TLS layer. Used in high-security environments (financial systems, healthcare). Each service has its own TLS certificate issued by an internal CA.</p>
+  <div class="alert tip"><div class="alert-icon">💜</div><div><strong>Interview answer:</strong> For user-triggered calls: propagate the original JWT. For machine-to-machine calls: use OAuth2 Client Credentials flow or service account JWTs. For high security: mTLS.</div></div>
+</div>
+
+<!-- SECTION 9 -->
+<div class="section" id="authz-prop">
+  <div class="sec-hdr">
+    <div class="sec-num">9</div>
+    <div><div class="sec-title">Role & Authorization Propagation</div><div class="sec-sub">User's roles travel inside the JWT — no DB lookup needed downstream</div></div>
+  </div>
+  <p>When a JWT contains the user's roles and permissions in its claims, every service can make authorization decisions without calling a central authorization service.</p>
+  <pre><code>// JWT with embedded roles — issued by Auth Server
+{
+  "sub": "user-123",
+  "roles": ["ROLE_USER", "ROLE_PREMIUM"],
+  "permissions": ["read:orders", "write:orders", "read:reports"],
+  "exp": 1751000000
+}
+
+// In downstream microservice — extract roles from JWT claims
+@Bean
+public JwtAuthenticationConverter jwtAuthConverter() {
+    JwtGrantedAuthoritiesConverter converter = new JwtGrantedAuthoritiesConverter();
+    converter.setAuthoritiesClaimName("permissions"); // use permissions claim
+    converter.setAuthorityPrefix("");                 // as-is, no ROLE_ prefix
+
+    JwtAuthenticationConverter jwtConverter = new JwtAuthenticationConverter();
+    jwtConverter.setJwtGrantedAuthoritiesConverter(converter);
+    return jwtConverter;
+}
+
+// Then use normally in controllers
+@GetMapping("/reports")
+@PreAuthorize("hasAuthority('read:reports')")
+public ResponseEntity&lt;?&gt; getReports() { ... }</code></pre>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div><strong>Stale claims problem:</strong> If user's role changes, the JWT still has old roles until it expires. This is why short expiry (15 min) matters — stale authorization data doesn't last long.</div></div>
+</div>
+
+<!-- SECTION 10 -->
+<div class="section" id="spring-gateway">
+  <div class="sec-hdr">
+    <div class="sec-num">10</div>
+    <div><div class="sec-title">Spring Cloud Gateway Security</div><div class="sec-sub">Spring's native API Gateway with built-in JWT support</div></div>
+  </div>
+  <pre><code>&lt;!-- pom.xml --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.cloud&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-cloud-starter-gateway&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-oauth2-resource-server&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+  <pre><code># application.yml — routing rules
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: order-service
+          uri: http://order-service:8081
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - StripPrefix=1    # remove /api prefix before forwarding
+
+        - id: user-service
+          uri: http://user-service:8082
+          predicates:
+            - Path=/api/users/**
+
+        - id: auth-service
+          uri: http://auth-service:8083
+          predicates:
+            - Path=/api/auth/**   # auth endpoints - no JWT required</code></pre>
+  <pre><code>// Gateway Security Config — validate JWT before routing
+@Configuration
+@EnableWebFluxSecurity   // Gateway uses Reactive (WebFlux), not Servlet
+public class GatewaySecurityConfig {
+
+    @Bean
+    public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+        http
+            .csrf(csrf -> csrf.disable())
+            .authorizeExchange(auth -> auth
+                .pathMatchers("/api/auth/**").permitAll()   // login/register public
+                .anyExchange().authenticated()              // all else needs JWT
+            )
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(Customizer.withDefaults())
+            );
+        return http.build();
+    }
+}</code></pre>
+  <div class="alert info"><div class="alert-icon">💡</div><div>Spring Cloud Gateway is <strong>reactive (WebFlux)</strong>, not servlet-based. Use <code>SecurityWebFilterChain</code> and <code>ServerHttpSecurity</code>, not the usual <code>HttpSecurity</code>. This is a common mistake.</div></div>
+</div>
+
+<!-- SECTION 11 -->
+<div class="section" id="token-lifecycle">
+  <div class="sec-hdr">
+    <div class="sec-num">11</div>
+    <div><div class="sec-title">Token Lifecycle in Distributed Systems</div><div class="sec-sub">Short-lived access tokens + refresh tokens = the correct pattern</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">Complete token lifecycle in microservices</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">Login → Auth Server issues two tokens</div><div class="step-desc">Access token (15 min) + Refresh token (7 days, stored in DB)</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">Client uses access token for all API calls</div><div class="step-desc">Sent in Authorization header. Gateway and services validate it locally.</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">Access token expires (15 min)</div><div class="step-desc">API returns 401. Client detects this.</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Client sends refresh token to Auth Server</div><div class="step-desc">POST /auth/refresh with refresh token</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">Auth Server validates and rotates</div><div class="step-desc">Issues new access token + new refresh token. Invalidates old refresh token.</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">Client continues seamlessly</div><div class="step-desc">No re-login required. User doesn't notice the token refresh.</div></div></div>
+    </div>
+  </div>
+  <table class="compare">
+    <tr><th></th><th>Access Token</th><th>Refresh Token</th></tr>
+    <tr><td><strong>Expiry</strong></td><td>15 minutes</td><td>7-30 days</td></tr>
+    <tr><td><strong>Stored</strong></td><td>In memory (client-side)</td><td>HttpOnly cookie or secure storage</td></tr>
+    <tr><td><strong>Sent to</strong></td><td>Every microservice API call</td><td>Only to Auth Server /auth/refresh</td></tr>
+    <tr><td><strong>Revocable</strong></td><td>Not easily (expires naturally)</td><td>Yes — delete from DB on logout</td></tr>
+  </table>
+</div>
+
+<!-- SECTION 12 -->
+<div class="section" id="bigflow">
+  <div class="sec-hdr">
+    <div class="sec-num">12</div>
+    <div><div class="sec-title">Complete Microservices Security Flow</div><div class="sec-sub">End-to-end: login to distributed API call</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">Full enterprise microservice request lifecycle</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">User logs in → Auth Service</div><div class="step-desc">POST /auth/login → credentials validated → JWT (15 min) + refresh token (7 days) returned</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">Client stores tokens</div><div class="step-desc">Access token in memory, refresh token in HttpOnly cookie</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">API call → API Gateway</div><div class="step-desc">GET /api/orders — Authorization: Bearer &lt;access_token&gt;</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Gateway validates JWT</div><div class="step-desc">Signature OK, not expired, issuer matches → passes to Order Service</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">Order Service validates JWT again</div><div class="step-desc">Defense in depth — service verifies independently. Extracts user ID and roles from claims.</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">Order Service calls Payment Service</div><div class="step-desc">Propagates original JWT — Payment Service validates, knows which user initiated</div></div></div>
+      <div class="flow-step"><div class="step-num">7</div><div class="step-content"><div class="step-label">Authorization checks at each service</div><div class="step-desc">@PreAuthorize checks roles from JWT claims — no DB calls needed</div></div></div>
+      <div class="flow-step"><div class="step-num">8</div><div class="step-content"><div class="step-label">Response flows back</div><div class="step-desc">Payment → Order → Gateway → Client. Audit logs created at each step.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 13 -->
+<div class="section" id="zerotrust">
+  <div class="sec-hdr">
+    <div class="sec-num">13</div>
+    <div><div class="sec-title">Zero Trust in Microservices</div><div class="sec-sub">Never trust, always verify — even when traffic is internal</div></div>
+  </div>
+  <p>Traditional security assumed: "if a request comes from inside our network, it's safe." Zero Trust says: "the network is always hostile. Verify every request regardless of source."</p>
+  <div class="card red"><div class="card-title">❌ Old thinking (perimeter model)</div><p>Service A and Service B are on the same Kubernetes cluster, same VPC. Service B trusts Service A's requests without validation. If Service A is compromised, attacker has free access to Service B.</p></div>
+  <div class="card green"><div class="card-title">✅ Zero Trust model</div><p>Service B validates the JWT on every request, even from Service A. Roles/scopes in the token limit what Service A can do. Compromise of Service A doesn't automatically compromise Service B.</p></div>
+  <div class="grid2">
+    <div class="card cyan"><div class="card-title">Zero Trust principles in practice</div><ul><li>Every service validates tokens independently</li><li>Service-to-service calls use OAuth2 client credentials</li><li>Least privilege: services get only scopes they need</li><li>Audit every request — log service identity</li><li>mTLS for highest security environments</li></ul></div>
+    <div class="card blue"><div class="card-title">Why it matters for microservices</div><ul><li>50+ services = 50+ attack surfaces</li><li>Lateral movement limited by service-level auth</li><li>Breach of one service doesn't cascade</li><li>Compliance (PCI, HIPAA) often requires it</li></ul></div>
+  </div>
+</div>
+
+<!-- SECTION 14 -->
+<div class="section" id="failures">
+  <div class="sec-hdr">
+    <div class="sec-num">14</div>
+    <div><div class="sec-title">Real-World Microservice Security Failures</div><div class="sec-sub">Common patterns that cause breaches in distributed systems</div></div>
+  </div>
+  <div class="card red"><div class="card-title">💀 Services exposed without gateway</div><p>Microservices running on public ports — Order Service on :8081, Payment Service on :8082. Attackers bypass the gateway entirely and call services directly. Fix: services should only be reachable internally, never from the internet directly.</p></div>
+  <div class="card red"><div class="card-title">💀 Gateway validates, services don't</div><p>"The gateway already checked the JWT, why would I check again?" — Gateway gets misconfigured or updated to skip auth for "internal" traffic. Services accept all requests. Defense in depth fails. Fix: every service must validate the JWT independently.</p></div>
+  <div class="card red"><div class="card-title">💀 Single JWT secret across all services</div><p>All 20 microservices use the same symmetric secret to validate JWTs. One service is compromised — attacker extracts the secret. Now they can forge valid JWTs for any service. Fix: use asymmetric signing (RSA). Services only hold public key, never the private key.</p></div>
+  <div class="card red"><div class="card-title">💀 Token propagated without validation</div><p>Service A receives JWT, forwards it to Service B without validating first. Service A becomes a relay that bypasses security. If Service A's route is misconfigured, anyone can get requests forwarded. Fix: always validate before acting and before forwarding.</p></div>
+  <div class="card red"><div class="card-title">💀 Long-lived access tokens (days)</div><p>JWT expiry set to 7 days for "convenience." Token theft = 7 days of attacker access. Can't revoke without blacklist infrastructure. Fix: access tokens max 15 minutes. Use refresh tokens for longevity.</p></div>
+  <div class="card red"><div class="card-title">💀 Roles embedded in oversized JWT</div><p>JWT contains 200+ permissions, full user profile, organization hierarchy. Token size = 8KB. Browser blocks headers over 8KB by default. Also: every request carries unnecessary data. Fix: minimal claims in JWT. Fetch detailed permissions from cache/DB if needed.</p></div>
+</div>
+
+<!-- INTERVIEW QUESTIONS -->
+<div class="section" id="interview">
+  <div class="sec-hdr">
+    <div class="sec-num">★</div>
+    <div><div class="sec-title">Top 10 Interview Questions</div><div class="sec-sub">Distributed systems security — senior engineer level</div></div>
+  </div>
+
+  <details>
+    <summary>Q1: Why doesn't session-based auth work well in microservices?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> Sessions are stored in server memory. In microservices, each service is a separate process on potentially different machines. Service B has no access to the session created by Service A.</p>
+      <p><strong>Solutions that exist but don't scale well:</strong> Sticky sessions (breaks with scaling), shared Redis session store (latency, bottleneck).</p>
+      <p><strong>Why JWT is preferred:</strong> Self-contained — any service validates it locally without network calls or shared state.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q2: What is the role of an API Gateway in microservices security?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> The API Gateway is the single entry point for all client requests. It:</p>
+      <ul>
+        <li>Validates JWT before routing to any service</li>
+        <li>Applies rate limiting centrally</li>
+        <li>Routes requests to correct microservices</li>
+        <li>Hides internal service topology from clients</li>
+      </ul>
+      <p><strong>Important:</strong> Gateway validation is the first line of defense, not the only one. Services must still validate tokens independently (defense in depth).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q3: What is an OAuth2 Resource Server in Spring Security?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> A microservice configured to accept and validate JWTs. It uses Spring Security's <code>oauth2ResourceServer()</code> configuration. When a request arrives, <code>BearerTokenAuthenticationFilter</code> extracts the JWT, validates signature, checks expiry and issuer, then populates SecurityContext.</p>
+      <p><strong>Key config:</strong> Point it to Auth Server's JWKS endpoint — Spring auto-fetches and caches public keys.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q4: How do you propagate a user's JWT from Service A to Service B?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> Extract the Authorization header from the incoming request and forward it in the outgoing request to Service B.</p>
+      <p><strong>Cleanest approach:</strong> Use a Feign Client RequestInterceptor that reads the Authorization header from RequestContextHolder and adds it to all outbound Feign calls automatically.</p>
+      <p><strong>Never:</strong> Generate a new token inside Service A to call Service B — this loses the user's identity and audit trail.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q5: How does authorization work in microservices when using JWT?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> Roles and permissions are embedded in the JWT claims (e.g., <code>"roles": ["ROLE_USER"]</code>). Each service extracts these using JwtAuthenticationConverter, which maps claims to GrantedAuthority objects. Services then use @PreAuthorize or requestMatchers without any DB calls.</p>
+      <p><strong>Limitation:</strong> If roles change, the JWT still has old roles until it expires. Short expiry (15 min) limits this window.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q6: What is the difference between symmetric and asymmetric JWT signing in microservices?</summary>
+    <div class="inner">
+      <p><strong>Symmetric (HMAC):</strong> One shared secret used for both signing and verification. All services must know the secret. Compromise of one service = compromise of signing key.</p>
+      <p><strong>Asymmetric (RSA/EC):</strong> Private key signs (only Auth Server has it). Public key verifies (all services). Services never see the private key. Compromise of a service only leaks the public key — already public. Preferred in production.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q7: What is token propagation and why is it important?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> When a microservice needs to call another microservice, it forwards the original user's JWT. This preserves user identity and roles through the entire call chain. Every service in the chain can independently verify who the user is and what they're allowed to do. Also essential for audit trails — every service log shows the same user ID.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q8: How do services communicate when no user is involved (machine-to-machine)?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> Use OAuth2 Client Credentials flow. The calling service authenticates with the Auth Server using its own client_id and client_secret, gets a service-level access token, and uses that for the downstream call. The token identifies the service, not a user.</p>
+      <p><strong>Higher security option:</strong> mTLS (mutual TLS) — both services present certificates. Authentication at the TLS layer.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q9: Why should microservices validate JWT even if the API Gateway already validated it?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> Defense in depth. Gateways can be misconfigured, bypassed (if a service is accidentally exposed), or updated to skip validation for "internal" traffic. Service-level validation is the safety net. If the gateway fails, services are still protected. Never assume internal requests are trusted.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q10: What is the JWKS endpoint and why is it important?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> JWKS (JSON Web Key Set) is a standard endpoint (usually <code>/.well-known/jwks.json</code>) exposed by the Auth Server. It contains the public keys used to verify JWTs.</p>
+      <p><strong>Why important:</strong> Services fetch public keys from this endpoint at startup (and cache them). When the Auth Server rotates keys, services automatically fetch new ones. No manual secret distribution needed. Spring Boot handles this automatically with <code>spring.security.oauth2.resourceserver.jwt.jwk-set-uri</code>.</p>
+    </div>
+  </details>
+</div>
+
+<!-- QUIZ -->
+<div class="section" id="quiz">
+  <div class="sec-hdr">
+    <div class="sec-num">Q</div>
+    <div><div class="sec-title">Quiz — 20 Questions</div><div class="sec-sub">Distributed systems security scenarios</div></div>
+  </div>
+
+  <details><summary>Q1: Why do sessions fail in microservices without extra infrastructure?</summary><div class="inner"><p>✅ Each service is a <strong>separate process</strong> with its own memory. Service B can't read Service A's in-memory session.</p></div></details>
+
+  <details><summary>Q2: What makes JWT ideal for microservices?</summary><div class="inner"><p>✅ JWT is <strong>self-contained</strong> — carries user identity and roles inside. Any service validates it locally. No shared session store or network call to Auth Server needed.</p></div></details>
+
+  <details><summary>Q3: What does the API Gateway do with a JWT before routing?</summary><div class="inner"><p>✅ Validates it (signature, expiry, issuer). Rejects invalid tokens with 401. Only passes valid requests to downstream services.</p></div></details>
+
+  <details><summary>Q4: Should downstream microservices skip JWT validation if the gateway already validated?</summary><div class="inner"><p>✅ <strong>No</strong>. Defense in depth — services must validate independently. Gateway can be misconfigured or services can be exposed directly.</p></div></details>
+
+  <details><summary>Q5: What Spring Security config makes a service a Resource Server?</summary><div class="inner"><p>✅ <code>http.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))</code> — enables JWT-based resource server mode.</p></div></details>
+
+  <details><summary>Q6: Which claim in JWT identifies who issued it?</summary><div class="inner"><p>✅ <strong>iss</strong> (issuer) — identifies the Auth Server that created the token. Resource Servers validate this matches expected issuer.</p></div></details>
+
+  <details><summary>Q7: How do you auto-forward JWT to downstream Feign clients?</summary><div class="inner"><p>✅ Implement a <code>RequestInterceptor</code> that reads the Authorization header from <code>RequestContextHolder</code> and adds it to every outbound request.</p></div></details>
+
+  <details><summary>Q8: In asymmetric JWT signing, which key do microservices need?</summary><div class="inner"><p>✅ Only the <strong>public key</strong> — used to verify the signature. The private key stays exclusively with the Auth Server.</p></div></details>
+
+  <details><summary>Q9: What is the JWKS endpoint?</summary><div class="inner"><p>✅ A standard endpoint (e.g., <code>/.well-known/jwks.json</code>) that exposes the Auth Server's public keys. Services fetch and cache these to verify JWT signatures.</p></div></details>
+
+  <details><summary>Q10: What Spring class does OAuth2 Resource Server use to validate incoming JWTs?</summary><div class="inner"><p>✅ <strong>BearerTokenAuthenticationFilter</strong> — intercepts requests, extracts the token, and validates it.</p></div></details>
+
+  <details><summary>Q11: What is the problem with long-lived access tokens (e.g., 7-day expiry) in microservices?</summary><div class="inner"><p>✅ Stolen token = 7 days of attacker access. No practical way to revoke across all services without a blacklist. Short-lived (15 min) limits exposure window.</p></div></details>
+
+  <details><summary>Q12: What is the OAuth2 Client Credentials flow used for?</summary><div class="inner"><p>✅ <strong>Machine-to-machine authentication</strong> — service authenticates with Auth Server using client_id + client_secret, gets a service-level token for calling other services without user involvement.</p></div></details>
+
+  <details><summary>Q13: What happens to role claims in JWT if user's role changes during a session?</summary><div class="inner"><p>✅ JWT still contains the <strong>old roles</strong> until it expires. This is why short access token expiry (15 min) is important — stale authorization data has a limited window.</p></div></details>
+
+  <details><summary>Q14: Spring Cloud Gateway uses which programming model?</summary><div class="inner"><p>✅ <strong>Reactive (WebFlux)</strong> — use <code>ServerHttpSecurity</code> and <code>SecurityWebFilterChain</code>, not <code>HttpSecurity</code>.</p></div></details>
+
+  <details><summary>Q15: What is Zero Trust in microservices?</summary><div class="inner"><p>✅ Every service validates credentials on every request, even from internal services on the same network. No implicit trust based on network location.</p></div></details>
+
+  <details><summary>Q16: What is the risk of embedding too many claims in a JWT?</summary><div class="inner"><p>✅ Large token size. Browsers block HTTP headers over 8KB. Performance overhead on every request. Solution: minimal claims in JWT, fetch detailed permissions from cache if needed.</p></div></details>
+
+  <details><summary>Q17: What claim identifies which services a JWT is intended for?</summary><div class="inner"><p>✅ <strong>aud</strong> (audience) — lists the services that should accept this token. Services reject tokens not meant for them.</p></div></details>
+
+  <details><summary>Q18: How does refresh token rotation improve security in microservices?</summary><div class="inner"><p>✅ Each refresh invalidates the old refresh token and issues a new one. If a stolen refresh token is used, the real user's next refresh fails — detecting theft and forcing re-login.</p></div></details>
+
+  <details><summary>Q19: Why should microservices never be directly exposed to the internet?</summary><div class="inner"><p>✅ They bypass the API Gateway security layer — no centralized auth, rate limiting, or routing. All security must be at service level if gateway is bypassed.</p></div></details>
+
+  <details><summary>Q20: What class in Spring Boot configures JWT claim to GrantedAuthority mapping?</summary><div class="inner"><p>✅ <strong>JwtAuthenticationConverter</strong> (with <code>JwtGrantedAuthoritiesConverter</code>) — maps a specified claim name to Spring Security GrantedAuthority objects.</p></div></details>
+</div>
+
+<!-- MEMORY -->
+<div class="section" id="memory">
+  <div class="sec-hdr">
+    <div class="sec-num">★</div>
+    <div><div class="sec-title">Never Forget These</div><div class="sec-sub">Distributed security in one-liners</div></div>
+  </div>
+  <div class="card cyan">
+    <p>🚀 <strong>"Sessions stay, JWTs travel"</strong> — sessions live in server memory; JWTs move freely across services</p>
+    <p>🚪 <strong>Gateway = first line</strong> — centralizes auth, rate limiting, routing. But not the only line.</p>
+    <p>🔍 <strong>Every service validates</strong> — don't trust "the gateway already checked it." Defense in depth.</p>
+    <p>🔑 <strong>Asymmetric signing</strong> = Auth Server has private key, services have public key. Compromise of service ≠ compromise of signing key.</p>
+    <p>📡 <strong>JWKS endpoint</strong> = Auth Server publishes public keys here. Services fetch and cache. Auto-rotation supported.</p>
+    <p>🎫 <strong>JWT claims = distributed permissions</strong> — roles in token → no DB call per service for authorization</p>
+    <p>⏱️ <strong>Short access token (15 min)</strong> + <strong>long refresh token (7 days)</strong> = security + usability</p>
+    <p>🤝 <strong>User calls: propagate JWT</strong> | <strong>Service calls: Client Credentials</strong> | <strong>High security: mTLS</strong></p>
+    <p>🚫 <strong>Zero Trust</strong> = "internal network" is not authentication. Verify every request every time.</p>
+    <p>⚠️ <strong>Stale claims</strong> = role changes don't reflect until JWT expires. Short expiry is the fix.</p>
+  </div>
+</div>
+
+<div style="text-align:center;padding:40px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p>Spring Security Part 9 — Microservices Security, API Gateways & Distributed Authentication ✅</p>
+  <p style="margin-top:8px;font-size:13px">🎓 Complete Series: Part 0 Foundations → Part 1 Auth Flow → Part 2 Config → Part 3 JWT → Part 4 Authorization → Part 5 Web Attacks → Part 6 OAuth2 → Part 7 Internals → Part 8 Production → Part 9 Microservices</p>
+</div>
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll',()=>{const d=document.documentElement,t=d.scrollTop||document.body.scrollTop;document.getElementById('pb').style.width=(t/(d.scrollHeight-d.clientHeight)*100)+'%';});
+  document.querySelectorAll('.section[id]').forEach(s=>{new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.getAttribute('href')==='#'+x.target.id));});},{threshold:.3}).observe(s);});
+</script>
+</body>
+</html>
+

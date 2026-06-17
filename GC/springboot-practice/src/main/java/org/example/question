@@ -1,0 +1,23 @@
+1. Student API (Most Common)
+JSON Input
+{
+  "id": 1,
+  "name": "Raj",
+  "email": "raj@gmail.com"
+}
+
+2. Order API
+{
+  "id": 1,
+  "productName": "Laptop",
+  "price": 50000
+}
+
+Example 1: Employee Management
+JSON Given
+{
+  "name": "Raj Kumar",
+  "email": "raj@gmail.com",
+  "department": "IT",
+  "salary": 80000
+}

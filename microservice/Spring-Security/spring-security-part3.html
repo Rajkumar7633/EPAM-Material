@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 3 — JWT Authentication & Stateless Security</title>
+<style>
+  :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;--yellow:#e3b341;--accent:#1f6feb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--blue);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--blue);border-left-color:var(--blue);background:rgba(88,166,255,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--purple));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:920px;margin:0 auto;padding:40px 40px 80px;}
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:580px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.b{border-color:var(--blue);color:var(--blue);}.badge.g{border-color:var(--green);color:var(--green);}.badge.p{border-color:var(--purple);color:var(--purple);}
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}.sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--yellow);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}li{margin-bottom:5px;color:#c9d1d9;}strong{color:var(--text);}
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}.card.green{border-left:4px solid var(--green);}.card.red{border-left:4px solid var(--red);}.card.orange{border-left:4px solid var(--orange);}.card.purple{border-left:4px solid var(--purple);}.card.yellow{border-left:4px solid var(--yellow);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+  .ibox{background:linear-gradient(135deg,rgba(63,185,80,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(188,140,255,.04),rgba(88,166,255,.04));border:1px solid var(--purple);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .analogy .lbl{color:var(--purple);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:7px;}
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .ic{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:monospace;font-size:13px;color:var(--cyan);}
+  .kw{color:#ff7b72;}.cl{color:#79c0ff;}.st{color:#a5d6ff;}.cm{color:#8b949e;font-style:italic;}.an{color:#ffa657;}.fn{color:#d2a8ff;}
+  table{width:100%;border-collapse:collapse;margin:13px 0;font-size:14px;}
+  th{background:var(--bg3);color:var(--blue);padding:9px 13px;text-align:left;border:1px solid var(--border);font-weight:600;}
+  td{padding:9px 13px;border:1px solid var(--border);vertical-align:top;}
+  tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+  .flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0;padding:16px;background:var(--bg2);border-radius:10px;border:1px solid var(--border);}
+  .fb{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 12px;font-size:13px;text-align:center;}
+  .fb.blue{border-color:var(--blue);color:var(--blue);}.fb.green{border-color:var(--green);color:var(--green);}.fb.red{border-color:var(--red);color:var(--red);}.fb.purple{border-color:var(--purple);color:var(--purple);}.fb.orange{border-color:var(--orange);color:var(--orange);}.fb.yellow{border-color:var(--yellow);color:var(--yellow);}
+  .fa{color:var(--text2);font-size:15px;}
+  .bflow{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;}
+  .bstep{display:flex;gap:13px;margin-bottom:13px;align-items:flex-start;}
+  .snum{background:var(--accent);color:#fff;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;}
+  .scon{flex:1;}.stitle{font-weight:600;margin-bottom:2px;font-size:14px;}.sdesc{color:var(--text2);font-size:13px;}
+  .conn{margin-left:12px;border-left:2px dashed var(--border);height:11px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:13px 0;}
+  details{background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:10px;}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;user-select:none;font-size:14px;}
+  summary::-webkit-details-marker{display:none;}summary::after{content:'+';color:var(--blue);font-size:17px;}
+  details[open] summary::after{content:'−';}details[open] summary{border-bottom:1px solid var(--border);}
+  .dbody{padding:14px 16px;font-size:14px;}.qnum{color:var(--blue);font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:3px;}
+  .mem{background:var(--bg2);border:1px dashed var(--yellow);border-radius:8px;padding:12px 16px;margin-bottom:9px;}
+  .mem .trick{color:var(--yellow);font-weight:700;font-size:14px;margin-bottom:3px;}.mem .exp{color:var(--text2);font-size:13px;}
+
+  /* JWT anatomy */
+  .jwt-display{font-family:monospace;font-size:14px;padding:16px;background:#010409;border-radius:8px;border:1px solid var(--border);overflow-x:auto;margin:14px 0;line-height:1.8;}
+  .jwt-h{color:var(--red)}.jwt-p{color:var(--purple)}.jwt-s{color:var(--cyan)}.jwt-dot{color:var(--text2)}
+
+  @media(max-width:768px){.sidebar{display:none;}.main{padding:20px;}.grid2{grid-template-columns:1fr;}.hero h1{font-size:24px;}}
+</style>
+</head>
+<body>
+<div class="pb" id="pb"></div>
+<div class="layout">
+
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Spring Security</div>
+    <div class="sb-title">Part 3 — JWT & Stateless Security</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#s1" class="nav-item">1. Why JWT Exists</a>
+  <a href="#s2" class="nav-item">2. Stateful vs Stateless</a>
+  <a href="#s3" class="nav-item">3. What Is JWT?</a>
+  <a href="#s4" class="nav-item">4. JWT Structure</a>
+  <a href="#s5" class="nav-item">5. Access vs Refresh Token</a>
+  <a href="#s6" class="nav-item">6. JWT Generation Flow</a>
+  <a href="#s7" class="nav-item">7. JWT Validation Flow</a>
+  <a href="#s8" class="nav-item">8. JWT Filter (OncePerRequest)</a>
+  <a href="#s9" class="nav-item">9. SecurityContext in JWT</a>
+  <a href="#s10" class="nav-item">10. End-to-End JWT Flow</a>
+  <a href="#s11" class="nav-item">11. Security Risks & Best Practices</a>
+  <div class="nav-sec">Review</div>
+  <a href="#interview" class="nav-item">🎯 Interview Q&A</a>
+  <a href="#quiz" class="nav-item">📝 Quiz (20 Qs)</a>
+  <a href="#memory" class="nav-item">🧠 Never Forget</a>
+</nav>
+
+<main class="main">
+<div class="hero">
+  <h1>Spring Security Part 3</h1>
+  <p class="sub">JWT Authentication & Stateless Security — From "copy-paste magic" to fully understood backend architecture.</p>
+  <div class="badges">
+    <span class="badge b">Spring Boot 3+</span>
+    <span class="badge g">Interview Ready</span>
+    <span class="badge p">JJWT Library</span>
+    <span class="badge">11 Sections</span>
+    <span class="badge">10 Interview Q&A</span>
+    <span class="badge">20 Quiz Questions</span>
+  </div>
+</div>
+
+<div class="alert info">
+  <span class="alert-icon">🎯</span>
+  <div><strong>Goal of Part 3:</strong> Understand exactly what happens between <em>"user clicks login"</em> and <em>"protected API returns data"</em> — every step in the JWT lifecycle. No magic, no copy-paste, just architecture you can explain in any interview.</div>
+</div>
+
+<!-- S1 -->
+<div class="section" id="s1">
+  <div class="sec-hdr"><div class="sec-num">1</div><div><div class="sec-title">Why JWT Exists</div><div class="sec-sub">The scaling nightmare that killed sessions — and the token-based solution</div></div></div>
+
+  <h2>The Problem: Sessions Don't Scale</h2>
+  <p>Traditional session-based auth stores user data <strong>in the server's memory</strong>. When you deploy one server, this works fine. When you scale to multiple servers, everything breaks.</p>
+
+  <div class="analogy">
+    <div class="lbl">☁️ Netflix-Scale Scenario</div>
+    <p>Netflix has millions of simultaneous users. They run thousands of server instances. User A logs in on Server 1 — session stored in Server 1's memory. Next request goes to Server 2 (load balancer decision). Server 2 has no idea who User A is. <strong>User A is suddenly logged out.</strong></p>
+    <p>Workaround options: (1) Sticky sessions — always route same user to same server (fragile, defeats load balancing), (2) Centralized session store like Redis (extra infrastructure, network hop, single point of failure). Neither is clean. JWT solves this completely.</p>
+  </div>
+
+  <h2>What Problems Specifically?</h2>
+  <div class="grid2">
+    <div class="card red">
+      <div class="card-title">❌ Session-Based at Scale</div>
+      <ul style="margin:0">
+        <li>Server stores session in RAM — memory grows with users</li>
+        <li>Horizontal scaling breaks sessions</li>
+        <li>Microservices can't share session state</li>
+        <li>Mobile apps don't understand cookies well</li>
+        <li>Cross-domain authentication is painful</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <div class="card-title">✅ JWT Solution</div>
+      <ul style="margin:0">
+        <li>Server stores NOTHING — token is self-contained</li>
+        <li>Any server validates any token independently</li>
+        <li>Microservices share the signing key — all can validate</li>
+        <li>Works everywhere: browser, mobile, API clients</li>
+        <li>Cross-domain works naturally (Authorization header)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"Why did the industry move from sessions to JWT?"</strong> — Sessions require server-side storage that doesn't scale horizontally. JWT embeds user information in a signed token sent to the client. The server validates the token's cryptographic signature on each request — no database or memory lookup needed. Any server instance can validate any token, making JWT naturally compatible with stateless, horizontally-scaled, microservice architectures.</p>
+  </div>
+</div>
+
+<!-- S2 -->
+<div class="section" id="s2">
+  <div class="sec-hdr"><div class="sec-num">2</div><div><div class="sec-title">Stateful vs Stateless Authentication</div><div class="sec-sub">The fundamental architectural difference — and why it matters for your system design</div></div></div>
+
+  <table>
+    <tr><th>Aspect</th><th>Stateful (Session)</th><th>Stateless (JWT)</th></tr>
+    <tr><td>Server memory</td><td>Stores session data per user</td><td>Stores nothing</td></tr>
+    <tr><td>Each request</td><td>Server looks up session ID</td><td>Server validates JWT signature</td></tr>
+    <tr><td>Horizontal scaling</td><td>Painful — sticky sessions or Redis needed</td><td>Trivial — any server validates any token</td></tr>
+    <tr><td>Logout</td><td>Easy — delete session from server</td><td>Hard — token lives until expiry</td></tr>
+    <tr><td>Token/cookie size</td><td>Small cookie (just session ID)</td><td>Larger (contains user data)</td></tr>
+    <tr><td>Microservices</td><td>Shared session store needed</td><td>Share signing key — each validates independently</td></tr>
+    <tr><td>Revocation</td><td>Instant — delete session</td><td>Requires blacklist (defeats stateless benefit)</td></tr>
+    <tr><td>Best for</td><td>Monolith web apps</td><td>REST APIs, SPAs, microservices, mobile</td></tr>
+  </table>
+
+  <h2>Request Lifecycle Comparison</h2>
+  <div class="grid2">
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;border-top:3px solid var(--orange)">
+      <h3 style="margin-top:0;color:var(--orange)">Stateful — Every Request</h3>
+      <ol style="margin:0;font-size:13px">
+        <li>Request arrives with JSESSIONID cookie</li>
+        <li>Server looks up session in memory/Redis</li>
+        <li>Loads user data from session store</li>
+        <li>Populates SecurityContext</li>
+        <li>Handles request</li>
+        <li>Session persists after response</li>
+      </ol>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;border-top:3px solid var(--blue)">
+      <h3 style="margin-top:0;color:var(--blue)">Stateless (JWT) — Every Request</h3>
+      <ol style="margin:0;font-size:13px">
+        <li>Request arrives with Bearer token</li>
+        <li>Server validates JWT signature (cryptography, no lookup)</li>
+        <li>Extracts user data from token payload</li>
+        <li>Populates SecurityContext</li>
+        <li>Handles request</li>
+        <li>SecurityContext CLEARED — nothing persists</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- S3 -->
+<div class="section" id="s3">
+  <div class="sec-hdr"><div class="sec-num">3</div><div><div class="sec-title">What Is JWT?</div><div class="sec-sub">JSON Web Token — a portable, self-contained, signed identity document</div></div></div>
+
+  <p><strong>JWT (JSON Web Token)</strong> is a compact, URL-safe string that represents claims (user information) in JSON format. The server signs it cryptographically. The client stores it. Every request, the client sends it. The server verifies the signature — no database lookup needed.</p>
+
+  <div class="analogy">
+    <div class="lbl">✈️ Passport Analogy</div>
+    <p>A <strong>session cookie</strong> is like a coat-check ticket. You hand it to the server; the server looks up your coat (user data) in storage. The ticket itself means nothing without the storage.</p>
+    <p>A <strong>JWT</strong> is like a passport. It contains your identity information directly (name, photo, nationality). Any border control officer (server) can verify it by checking the official stamp (cryptographic signature) — no need to call headquarters. The document itself is the proof.</p>
+    <p>Key: <strong>JWT is NOT secret</strong> (it's Base64 encoded, not encrypted). Anyone who has it can read the payload. But they cannot FORGE it without the secret signing key.</p>
+  </div>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>Critical misconception:</strong> JWT is NOT encrypted by default. The payload is Base64URL-encoded — that's just encoding, not encryption. Anyone who intercepts your token can decode and read the payload. <strong>Never put sensitive data (passwords, SSNs, credit card numbers) in a JWT payload.</strong> Use HTTPS to prevent interception. The security comes from the signature (can't be forged), not from hiding the data.</div>
+  </div>
+</div>
+
+<!-- S4 -->
+<div class="section" id="s4">
+  <div class="sec-hdr"><div class="sec-num">4</div><div><div class="sec-title">JWT Structure</div><div class="sec-sub">Three parts separated by dots — Header.Payload.Signature</div></div></div>
+
+  <h2>A Real JWT Token</h2>
+  <div class="jwt-display">
+    <span class="jwt-h">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span><span class="jwt-dot">.</span><span class="jwt-p">eyJzdWIiOiJqb2huQGV4YW1wbGUuY29tIiwicm9sZSI6IlJPTEVfVVNFUiIsInVzZXJJZCI6IjEyMyIsImlhdCI6MTcxNjk5ODQwMCwiZXhwIjoxNzE3MDAyMDAwfQ</span><span class="jwt-dot">.</span><span class="jwt-s">SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</span>
+  </div>
+  <div style="display:flex;gap:16px;margin-bottom:16px;font-size:13px;">
+    <span style="color:var(--red)">■ Header (red)</span>
+    <span style="color:var(--purple)">■ Payload (purple)</span>
+    <span style="color:var(--cyan)">■ Signature (cyan)</span>
+  </div>
+
+  <h2>Part 1 — Header (Algorithm + Type)</h2>
+  <pre><code><span class="cm">// Decoded Header (Base64URL → JSON)</span>
+{
+  <span class="st">"alg"</span>: <span class="st">"HS256"</span>,   <span class="cm">// signing algorithm: HMAC-SHA256</span>
+  <span class="st">"typ"</span>: <span class="st">"JWT"</span>    <span class="cm">// token type</span>
+}</code></pre>
+
+  <h2>Part 2 — Payload (Claims)</h2>
+  <pre><code><span class="cm">// Decoded Payload (Base64URL → JSON)</span>
+{
+  <span class="st">"sub"</span>: <span class="st">"john@example.com"</span>,  <span class="cm">// subject (username) — standard claim</span>
+  <span class="st">"role"</span>: <span class="st">"ROLE_USER"</span>,         <span class="cm">// custom claim — your data</span>
+  <span class="st">"userId"</span>: <span class="st">"123"</span>,             <span class="cm">// custom claim</span>
+  <span class="st">"iat"</span>: 1716998400,            <span class="cm">// issued at (Unix timestamp)</span>
+  <span class="st">"exp"</span>: 1717002000             <span class="cm">// expiration time (Unix timestamp)</span>
+}
+<span class="cm">// iat = issuedAt, exp = expiration — standard JWT claims</span></code></pre>
+
+  <h2>Part 3 — Signature (Integrity Proof)</h2>
+  <pre><code><span class="cm">// Signature = HMAC-SHA256(base64url(header) + "." + base64url(payload), secretKey)</span>
+<span class="cm">// This is NOT reversible — you cannot extract the secret key from the signature</span>
+<span class="cm">// If you change ANYTHING in header or payload, the signature becomes invalid</span></code></pre>
+
+  <h2>Standard JWT Claims You Must Know</h2>
+  <table>
+    <tr><th>Claim</th><th>Full Name</th><th>Purpose</th></tr>
+    <tr><td><code>sub</code></td><td>Subject</td><td>Who the token is about (usually email/userId)</td></tr>
+    <tr><td><code>iat</code></td><td>Issued At</td><td>When the token was created (Unix timestamp)</td></tr>
+    <tr><td><code>exp</code></td><td>Expiration</td><td>When the token expires (Unix timestamp)</td></tr>
+    <tr><td><code>iss</code></td><td>Issuer</td><td>Who issued the token (your app name/URL)</td></tr>
+    <tr><td><code>jti</code></td><td>JWT ID</td><td>Unique token identifier (for revocation)</td></tr>
+  </table>
+
+  <div class="alert info">
+    <span class="alert-icon">💡</span>
+    <div><strong>How the signature provides security:</strong> The signature is created by hashing (Header + "." + Payload) with your secret key. If an attacker changes any claim (e.g., changes "ROLE_USER" to "ROLE_ADMIN"), the signature won't match when the server re-computes it. The modified token is rejected. You cannot fake a valid signature without knowing the secret key.</div>
+  </div>
+</div>
+
+<!-- S5 -->
+<div class="section" id="s5">
+  <div class="sec-hdr"><div class="sec-num">5</div><div><div class="sec-title">Access Token vs Refresh Token</div><div class="sec-sub">Why two tokens are better than one long-lived token</div></div></div>
+
+  <div class="grid2">
+    <div class="card orange">
+      <div class="card-title">⚡ Access Token</div>
+      <ul style="margin:0">
+        <li>Short-lived: 15 min — 1 hour</li>
+        <li>Sent with EVERY API request</li>
+        <li>In Authorization: Bearer header</li>
+        <li>If stolen: expires quickly (limited damage)</li>
+        <li>No database storage required</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <div class="card-title">🔄 Refresh Token</div>
+      <ul style="margin:0">
+        <li>Long-lived: 7-30 days</li>
+        <li>Sent ONLY to /auth/refresh endpoint</li>
+        <li>Stored in HttpOnly cookie (browser) or secure storage (mobile)</li>
+        <li>Used to get new access tokens</li>
+        <li>Should be stored in database for revocation</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Why Not Just Use One Long-Lived Token?</h2>
+  <p>If you have a single token that's valid for 30 days and it's stolen, the attacker has 30 days of access. There's nothing you can do — JWT is stateless, you can't "revoke" it easily. The two-token strategy limits this: access tokens expire in minutes, refresh tokens are stored server-side and can be revoked.</p>
+
+  <h2>Token Lifecycle Flow</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">User logs in</div><div class="sdesc">POST /auth/login → credentials validated → server returns BOTH access token (15 min) + refresh token (7 days)</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Normal usage (0-15 min)</div><div class="sdesc">Client sends access token in Authorization header. Server validates. All good.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">Access token expires (after 15 min)</div><div class="sdesc">Server returns 401 with error: "token expired"</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Client silently refreshes</div><div class="sdesc">POST /auth/refresh with refresh token → server validates refresh token → issues NEW access token → original request retried. User never sees any interruption.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">Refresh token expires (after 7 days)</div><div class="sdesc">Server returns 401. Client must redirect to login. User logs in again.</div></div></div>
+  </div>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"Why use refresh tokens instead of just a long-lived access token?"</strong> — Short-lived access tokens limit the blast radius if stolen. A stolen 15-minute token expires quickly. A stolen 30-day token gives 30 days of unauthorized access. Refresh tokens are stored server-side and can be revoked immediately (database deletion) — providing a way to invalidate a user's session. The access token is stateless (fast, no DB lookup), while the refresh token provides security control.</p>
+  </div>
+</div>
+
+<!-- S6 -->
+<div class="section" id="s6">
+  <div class="sec-hdr"><div class="sec-num">6</div><div><div class="sec-title">JWT Generation Flow</div><div class="sec-sub">Login → validate credentials → build claims → sign → return token</div></div></div>
+
+  <h2>The Login Flow</h2>
+  <div class="flow">
+    <div class="fb blue">POST /auth/login<br/><small>{email, password}</small></div>
+    <div class="fa">→</div>
+    <div class="fb orange">AuthenticationManager<br/><small>validate credentials</small></div>
+    <div class="fa">→</div>
+    <div class="fb purple">UserDetailsService<br/><small>load user from DB</small></div>
+    <div class="fa">→</div>
+    <div class="fb yellow">BCrypt.matches<br/><small>password check</small></div>
+    <div class="fa">→</div>
+    <div class="fb green">JwtUtil.generate<br/><small>sign + return token</small></div>
+  </div>
+
+  <h2>JwtUtil — Token Generation</h2>
+  <pre><code><span class="an">@Component</span>
+<span class="kw">public class</span> <span class="cl">JwtUtil</span> {
+
+    <span class="an">@Value</span>(<span class="st">"${jwt.secret}"</span>)
+    <span class="kw">private</span> String secret;              <span class="cm">// min 256-bit key</span>
+
+    <span class="an">@Value</span>(<span class="st">"${jwt.expiration}"</span>)
+    <span class="kw">private long</span> expiration;            <span class="cm">// e.g., 900000 (15 minutes in ms)</span>
+
+    <span class="kw">private</span> <span class="cl">Key</span> <span class="fn">getSigningKey</span>() {
+        <span class="kw">return</span> <span class="cl">Keys</span>.hmacShaKeyFor(secret.getBytes(<span class="cl">StandardCharsets</span>.UTF_8));
+    }
+
+    <span class="kw">public</span> String <span class="fn">generateToken</span>(String email, String role, String userId) {
+        <span class="kw">return</span> <span class="cl">Jwts</span>.builder()
+            .setSubject(email)                          <span class="cm">// sub claim</span>
+            .claim(<span class="st">"role"</span>, role)                      <span class="cm">// custom claim</span>
+            .claim(<span class="st">"userId"</span>, userId)                  <span class="cm">// custom claim</span>
+            .setIssuedAt(<span class="kw">new</span> <span class="cl">Date</span>())                   <span class="cm">// iat claim</span>
+            .setExpiration(<span class="kw">new</span> <span class="cl">Date</span>(                   <span class="cm">// exp claim</span>
+                System.currentTimeMillis() + expiration))
+            .signWith(<span class="fn">getSigningKey</span>(), <span class="cl">SignatureAlgorithm</span>.HS256)
+            .compact();                                 <span class="cm">// build the string</span>
+    }
+
+    <span class="kw">public</span> String <span class="fn">extractEmail</span>(String token) {
+        <span class="kw">return</span> <span class="fn">parseClaims</span>(token).getSubject();
+    }
+
+    <span class="kw">public</span> <span class="kw">boolean</span> <span class="fn">isTokenValid</span>(String token) {
+        <span class="kw">try</span> {
+            <span class="cl">Claims</span> claims = <span class="fn">parseClaims</span>(token);
+            <span class="kw">return</span> !claims.getExpiration().before(<span class="kw">new</span> <span class="cl">Date</span>());
+        } <span class="kw">catch</span> (<span class="cl">JwtException</span> | <span class="cl">IllegalArgumentException</span> e) {
+            <span class="kw">return false</span>;
+        }
+    }
+
+    <span class="kw">private</span> <span class="cl">Claims</span> <span class="fn">parseClaims</span>(String token) {
+        <span class="kw">return</span> <span class="cl">Jwts</span>.parserBuilder()
+            .setSigningKey(<span class="fn">getSigningKey</span>())
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
+    }
+}</code></pre>
+
+  <h2>Login Controller</h2>
+  <pre><code><span class="an">@RestController</span>
+<span class="kw">public class</span> <span class="cl">AuthController</span> {
+    <span class="kw">private final</span> <span class="cl">AuthenticationManager</span> authManager;
+    <span class="kw">private final</span> <span class="cl">JwtUtil</span> jwtUtil;
+    <span class="kw">private final</span> <span class="cl">UserRepository</span> userRepo;
+
+    <span class="an">@PostMapping</span>(<span class="st">"/api/auth/login"</span>)
+    <span class="kw">public</span> <span class="cl">ResponseEntity</span>&lt;<span class="cl">LoginResponse</span>&gt; <span class="fn">login</span>(<span class="an">@RequestBody</span> <span class="cl">LoginRequest</span> req) {
+        <span class="cm">// Step 1: Authenticate credentials (Part 1 flow: AuthManager → Provider → UserDetailsService → BCrypt)</span>
+        <span class="cl">Authentication</span> auth = authManager.authenticate(
+            <span class="kw">new</span> <span class="cl">UsernamePasswordAuthenticationToken</span>(req.email(), req.password())
+        );
+
+        <span class="cm">// Step 2: Load user for additional data (role, userId)</span>
+        <span class="cl">User</span> user = userRepo.findByEmail(req.email()).orElseThrow();
+
+        <span class="cm">// Step 3: Generate JWT</span>
+        String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name(), user.getId());
+
+        <span class="kw">return</span> <span class="cl">ResponseEntity</span>.ok(<span class="kw">new</span> <span class="cl">LoginResponse</span>(token));
+    }
+}</code></pre>
+
+  <h2>application.properties</h2>
+  <pre><code>jwt.secret=your-super-secret-key-minimum-256-bits-long-keep-it-safe
+jwt.expiration=900000</code></pre>
+
+  <div class="alert danger">
+    <span class="alert-icon">🔥</span>
+    <div><strong>Secret key security:</strong> The secret key is the backbone of JWT security. If it leaks, attackers can forge any token (any user, any role). Use environment variables in production — never hardcode in source code or commit to Git. Minimum 256 bits = 32 characters for HS256. Use a cryptographically random value.</div>
+  </div>
+</div>
+
+<!-- S7 -->
+<div class="section" id="s7">
+  <div class="sec-hdr"><div class="sec-num">7</div><div><div class="sec-title">JWT Validation Flow</div><div class="sec-sub">Every subsequent request — re-verify the token every single time</div></div></div>
+
+  <p>After login, the client stores the JWT and sends it with every API request in the Authorization header. The server must validate the token on every request — this is the core of stateless auth.</p>
+
+  <h2>Validation Steps</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">Extract token from request</div><div class="sdesc">Read Authorization header. Check it starts with "Bearer ". Extract the token string after "Bearer ".</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Parse the JWT</div><div class="sdesc">Split by ".". Base64URL-decode header and payload. Re-compute signature using your secret key.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">Verify signature</div><div class="sdesc">Does computed signature match the token's signature? If no → throw SignatureException → 401. Token was tampered with or signed with a different key.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Check expiration</div><div class="sdesc">Is exp claim in the future? If no → throw ExpiredJwtException → 401. Token has expired. Client should use refresh token.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">Extract claims</div><div class="sdesc">Get subject (email), role, userId from payload. These are trusted because the signature is valid.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">6</div><div class="scon"><div class="stitle">Populate SecurityContext</div><div class="sdesc">Create Authentication object with extracted user info. Set in SecurityContextHolder. Request is now "authenticated."</div></div></div>
+  </div>
+
+  <h2>JWT Exception Types</h2>
+  <table>
+    <tr><th>Exception</th><th>Cause</th><th>Result</th></tr>
+    <tr><td><code>ExpiredJwtException</code></td><td>Token's exp is in the past</td><td>401 — use refresh token</td></tr>
+    <tr><td><code>SignatureException</code></td><td>Signature doesn't match (tampered or wrong key)</td><td>401 — invalid token</td></tr>
+    <tr><td><code>MalformedJwtException</code></td><td>Not a valid JWT format</td><td>401 — bad token</td></tr>
+    <tr><td><code>UnsupportedJwtException</code></td><td>Token uses unsupported algorithm</td><td>401 — rejected</td></tr>
+    <tr><td><code>IllegalArgumentException</code></td><td>Token is null or empty</td><td>401 — no token</td></tr>
+  </table>
+</div>
+
+<!-- S8 -->
+<div class="section" id="s8">
+  <div class="sec-hdr"><div class="sec-num">8</div><div><div class="sec-title">JWT Filter & OncePerRequestFilter</div><div class="sec-sub">The filter that intercepts every request and authenticates the user from their token</div></div></div>
+
+  <h2>Why a Filter?</h2>
+  <p>JWT authentication must happen <strong>before your controller runs</strong> — and before Spring's authorization checks. Filters run in the filter chain before the DispatcherServlet. By the time your controller code executes, the SecurityContext must already be populated. A filter is the only place to guarantee this timing.</p>
+
+  <h2>Why OncePerRequestFilter?</h2>
+  <p><span class="ic">OncePerRequestFilter</span> is a Spring convenience base class that guarantees <span class="ic">doFilterInternal()</span> is called <strong>exactly once per request</strong>. In complex filter chains or when requests are forwarded internally, a plain Filter could execute multiple times for one logical request. OncePerRequestFilter prevents that.</p>
+
+  <h2>Complete JWT Filter Implementation</h2>
+  <pre><code><span class="an">@Component</span>
+<span class="kw">public class</span> <span class="cl">JwtAuthFilter</span> <span class="kw">extends</span> <span class="cl">OncePerRequestFilter</span> {
+
+    <span class="kw">private final</span> <span class="cl">JwtUtil</span> jwtUtil;
+    <span class="kw">private final</span> <span class="cl">UserDetailsService</span> userDetailsService;
+
+    <span class="an">@Override</span>
+    <span class="kw">protected void</span> <span class="fn">doFilterInternal</span>(
+            <span class="cl">HttpServletRequest</span> request,
+            <span class="cl">HttpServletResponse</span> response,
+            <span class="cl">FilterChain</span> filterChain) <span class="kw">throws</span> <span class="cl">ServletException</span>, <span class="cl">IOException</span> {
+
+        <span class="cm">// Step 1: Extract token from Authorization header</span>
+        String authHeader = request.getHeader(<span class="st">"Authorization"</span>);
+        <span class="kw">if</span> (authHeader == <span class="kw">null</span> || !authHeader.startsWith(<span class="st">"Bearer "</span>)) {
+            filterChain.doFilter(request, response); <span class="cm">// no token — pass through (will hit auth rules)</span>
+            <span class="kw">return</span>;
+        }
+
+        String token = authHeader.substring(7); <span class="cm">// remove "Bearer " prefix</span>
+
+        <span class="cm">// Step 2: Validate token</span>
+        <span class="kw">if</span> (!jwtUtil.isTokenValid(token)) {
+            filterChain.doFilter(request, response); <span class="cm">// invalid token — let Spring handle 401</span>
+            <span class="kw">return</span>;
+        }
+
+        <span class="cm">// Step 3: Extract user info from token</span>
+        String email = jwtUtil.extractEmail(token);
+
+        <span class="cm">// Step 4: Only set auth if not already set (avoid double-processing)</span>
+        <span class="kw">if</span> (email != <span class="kw">null</span> && <span class="cl">SecurityContextHolder</span>.getContext().getAuthentication() == <span class="kw">null</span>) {
+
+            <span class="cm">// Step 5: Load user details from DB (to get current authorities)</span>
+            <span class="cl">UserDetails</span> userDetails = userDetailsService.loadUserByUsername(email);
+
+            <span class="cm">// Step 6: Create authenticated token</span>
+            <span class="cl">UsernamePasswordAuthenticationToken</span> authToken =
+                <span class="kw">new</span> <span class="cl">UsernamePasswordAuthenticationToken</span>(
+                    userDetails, <span class="kw">null</span>, userDetails.getAuthorities()
+                );
+            authToken.setDetails(<span class="kw">new</span> <span class="cl">WebAuthenticationDetailsSource</span>().buildDetails(request));
+
+            <span class="cm">// Step 7: Set in SecurityContext — request is now "authenticated"</span>
+            <span class="cl">SecurityContextHolder</span>.getContext().setAuthentication(authToken);
+        }
+
+        filterChain.doFilter(request, response); <span class="cm">// continue to controller</span>
+    }
+}</code></pre>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>Should you load from DB in the filter?</strong> — It's a valid question. Loading from DB on every request adds a query per API call. Alternatives: (1) Trust claims in the JWT payload (faster, but roles in the token may be stale if changed mid-session), (2) Load from DB (accurate, always fresh). For most apps, the DB hit is acceptable. For performance-critical systems, trust the JWT claims and use short expiry to manage stale data.</div>
+  </div>
+
+  <h2>Register the Filter in SecurityConfig</h2>
+  <pre><code>.addFilterBefore(jwtAuthFilter, <span class="cl">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+<span class="cm">// JwtAuthFilter runs BEFORE the default username/password filter
+// This ensures SecurityContext is set before authorization checks</span></code></pre>
+</div>
+
+<!-- S9 -->
+<div class="section" id="s9">
+  <div class="sec-hdr"><div class="sec-num">9</div><div><div class="sec-title">SecurityContext in JWT Systems</div><div class="sec-sub">Rebuilt from scratch on every request — no memory between requests</div></div></div>
+
+  <p>This is where stateless architecture fully clicks. In session-based auth, the SecurityContext is loaded from the session (persisted between requests). In JWT/stateless mode, the SecurityContext is <strong>empty at the start of every request</strong> and <strong>rebuilt entirely by your JWT filter</strong>.</p>
+
+  <h2>The Lifecycle Per Request</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">Request arrives</div><div class="sdesc">SecurityContextHolder is empty. No one is "logged in" yet — regardless of previous requests.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">JwtAuthFilter runs</div><div class="sdesc">Validates JWT. Extracts email + role. Creates UsernamePasswordAuthenticationToken (authenticated, 3-arg constructor). Calls SecurityContextHolder.getContext().setAuthentication(token).</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">Authorization filter checks</div><div class="sdesc">Reads Authentication from SecurityContextHolder. User IS authenticated. Checks if they have required role for this URL. Pass or deny.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Controller runs</div><div class="sdesc">SecurityContext available. @AuthenticationPrincipal works. auth.getName() returns email.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">Response sent — SecurityContext CLEARED</div><div class="sdesc">SecurityContextHolder.clearContext() called. ThreadLocal cleaned. Next request on this thread starts fresh. NOTHING is saved to session.</div></div></div>
+  </div>
+
+  <div class="alert success">
+    <span class="alert-icon">✅</span>
+    <div><strong>The beauty of stateless:</strong> Every server instance performs the same validation logic. No shared state. Server 1 can authenticate a request that Server 3 logged in — they just need the same JWT secret key. This is what makes JWT perfect for distributed systems and microservices.</div>
+  </div>
+
+  <h2>Getting Current User in Controller</h2>
+  <pre><code><span class="an">@GetMapping</span>(<span class="st">"/api/my-bookings"</span>)
+<span class="kw">public</span> List&lt;<span class="cl">Booking</span>&gt; <span class="fn">getMyBookings</span>(<span class="an">@AuthenticationPrincipal</span> <span class="cl">UserDetails</span> user) {
+    <span class="cm">// user was populated by JwtAuthFilter → SecurityContextHolder in this same request</span>
+    <span class="kw">return</span> bookingService.findByEmail(user.getUsername());
+}
+
+<span class="cm">// Or manually:</span>
+String email = <span class="cl">SecurityContextHolder</span>.getContext().getAuthentication().getName();</code></pre>
+</div>
+
+<!-- S10 -->
+<div class="section" id="s10">
+  <div class="sec-hdr"><div class="sec-num">10</div><div><div class="sec-title">Complete End-to-End JWT Flow</div><div class="sec-sub">Login → Token → API Request — the full architecture visualized</div></div></div>
+
+  <div class="alert success">
+    <span class="alert-icon">🗺️</span>
+    <div>This is the master diagram. Every section of this document is one step in this flow.</div>
+  </div>
+
+  <h2>Phase 1: Login & Token Issuance</h2>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;">
+    <div style="display:flex;flex-direction:column;gap:0;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.15);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:200px;text-align:center;">POST /auth/login<br/><span style="font-size:11px;font-weight:400">{email, password}</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 1: User submits credentials</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(210,153,34,.1);border:2px solid var(--orange);border-radius:8px;padding:9px 16px;color:var(--orange);font-weight:700;font-size:13px;min-width:200px;text-align:center;">AuthenticationManager<br/><span style="font-size:11px;font-weight:400">→ DAO Provider → UserDetailsService → BCrypt</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 2: Full Part 1 auth flow. Credentials validated.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(63,185,80,.15);border:2px solid var(--green);border-radius:8px;padding:9px 16px;color:var(--green);font-weight:700;font-size:13px;min-width:200px;text-align:center;">JWT Generated<br/><span style="font-size:11px;font-weight:400">HMAC-SHA256 signed</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 3: JwtUtil.generateToken(email, role, userId) — builds and signs the token</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:rgba(57,211,83,.15);border:2px solid var(--cyan);border-radius:8px;padding:9px 16px;color:var(--cyan);font-weight:700;font-size:13px;min-width:200px;text-align:center;">Response: {token: "eyJ..."}<br/><span style="font-size:11px;font-weight:400">Client stores it</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 4: Client stores in memory/localStorage. Login complete.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Phase 2: Authenticated API Request</h2>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;">
+    <div style="display:flex;flex-direction:column;gap:0;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.15);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:200px;text-align:center;">GET /api/bookings<br/><span style="font-size:11px;font-weight:400">Authorization: Bearer eyJ...</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 5: Client sends JWT in header</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(188,140,255,.1);border:2px solid var(--purple);border-radius:8px;padding:9px 16px;color:var(--purple);font-weight:700;font-size:13px;min-width:200px;text-align:center;">JwtAuthFilter<br/><span style="font-size:11px;font-weight:400">Extract → Validate → Parse</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 6: OncePerRequestFilter runs. Extracts "Bearer X", validates signature + expiry.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(227,179,65,.1);border:2px solid var(--yellow);border-radius:8px;padding:9px 16px;color:var(--yellow);font-weight:700;font-size:13px;min-width:200px;text-align:center;">SecurityContextHolder<br/><span style="font-size:11px;font-weight:400">setAuthentication(token)</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 7: UsernamePasswordAuthenticationToken(userDetails, null, authorities) set in context</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.1);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:200px;text-align:center;">AuthorizationFilter<br/><span style="font-size:11px;font-weight:400">Check URL access rule</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 8: /api/bookings → .authenticated(). User IS authenticated → pass.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(63,185,80,.1);border:2px solid var(--green);border-radius:8px;padding:9px 16px;color:var(--green);font-weight:700;font-size:13px;min-width:200px;text-align:center;">@RestController<br/><span style="font-size:11px;font-weight:400">Business logic runs</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 9: Controller runs. @AuthenticationPrincipal available.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:rgba(248,81,73,.1);border:2px solid var(--red);border-radius:8px;padding:9px 16px;color:var(--red);font-weight:700;font-size:13px;min-width:200px;text-align:center;">SecurityContext Cleared<br/><span style="font-size:11px;font-weight:400">Thread reused fresh</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 10: clearContext() called. Nothing persisted. Next request starts clean.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S11 -->
+<div class="section" id="s11">
+  <div class="sec-hdr"><div class="sec-num">11</div><div><div class="sec-title">JWT Security Risks & Best Practices</div><div class="sec-sub">What can go wrong — and how to prevent it in production</div></div></div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 1: Token Theft via XSS</div>
+    <p>If JWT is stored in <strong>localStorage</strong>, any JavaScript injected via XSS can read and steal it — including from third-party libraries you use. <strong>Best practice:</strong> Store JWT in an HttpOnly cookie (browser can't read it with JavaScript) or keep it only in memory (gone on page refresh but safer).</p>
+  </div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 2: No HTTPS = Token Interception</div>
+    <p>JWT in Authorization headers can be intercepted in transit without HTTPS. <strong>Always</strong> use HTTPS in production. Non-negotiable. HTTPS encrypts the header (and token) during transmission.</p>
+  </div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 3: Weak or Leaked Secret Key</div>
+    <p>If your signing secret is weak or leaked, attackers can forge any JWT. Use a cryptographically random 256+ bit key. Store in environment variables, not in application.properties or source code. Rotate keys periodically.</p>
+  </div>
+
+  <div class="card orange">
+    <div class="card-title">🟡 Risk 4: Long-Lived Access Tokens</div>
+    <p>A stolen 24-hour access token gives attackers 24 hours. Keep access tokens short: 15-60 minutes. Use refresh tokens for longer sessions. The shorter the access token, the smaller the window if stolen.</p>
+  </div>
+
+  <div class="card orange">
+    <div class="card-title">🟡 Risk 5: Sensitive Data in Payload</div>
+    <p>JWT payload is Base64 encoded — NOT encrypted. Anyone who intercepts the token can decode and read the payload. Never include passwords, credit card numbers, SSNs, or other sensitive PII. Include only what you need: userId, email, role.</p>
+  </div>
+
+  <h2>Production Best Practices Summary</h2>
+  <table>
+    <tr><th>Practice</th><th>Why</th></tr>
+    <tr><td>Always use HTTPS</td><td>Prevents token interception in transit</td></tr>
+    <tr><td>Short access token expiry (15-60 min)</td><td>Limits stolen token lifetime</td></tr>
+    <tr><td>HttpOnly cookie for browser storage</td><td>Prevents XSS token theft</td></tr>
+    <tr><td>Secret key in environment variables</td><td>Prevents secret exposure in code/logs</td></tr>
+    <tr><td>Rotate signing keys periodically</td><td>Limits impact of past key exposure</td></tr>
+    <tr><td>Refresh tokens stored in DB</td><td>Enables revocation (logout all sessions)</td></tr>
+    <tr><td>Validate all claims: exp, iss, sub</td><td>Prevents accepting forged or expired tokens</td></tr>
+    <tr><td>No sensitive PII in payload</td><td>Payload is readable without the secret key</td></tr>
+  </table>
+</div>
+
+<!-- INTERVIEW -->
+<div class="section" id="interview">
+  <div class="sec-hdr"><div class="sec-num">🎯</div><div><div class="sec-title">Top 10 Interview Questions</div><div class="sec-sub">JWT questions that test deep understanding, not just memorization</div></div></div>
+
+  <details>
+    <summary>Q1. What are the three parts of a JWT and what does each contain?</summary>
+    <div class="dbody"><p><strong>Header:</strong> JSON with algorithm (alg: "HS256") and token type (typ: "JWT"). Base64URL encoded.</p><p><strong>Payload:</strong> JSON with claims — standard (sub, iat, exp) and custom (role, userId). Base64URL encoded. NOT encrypted.</p><p><strong>Signature:</strong> HMAC-SHA256(base64url(header) + "." + base64url(payload), secretKey). Ensures integrity — if anything changes, signature becomes invalid.</p><p><strong>Common wrong answer:</strong> "JWT is encrypted." — It's NOT. It's encoded (Base64URL) and signed. Anyone can decode and read the payload.</p></div>
+  </details>
+
+  <details>
+    <summary>Q2. Why is JWT preferred over sessions for microservices?</summary>
+    <div class="dbody"><p>Sessions require server-side storage. In microservices, a request may be processed by Service A, B, and C. If using sessions, all services need access to the same session store (a shared Redis cluster) — adding network hops, latency, and a single point of failure. With JWT, each service independently validates the token using the same signing key. No inter-service coordination needed for authentication. Stateless, fast, and scalable.</p></div>
+  </details>
+
+  <details>
+    <summary>Q3. What is OncePerRequestFilter and why is it used for JWT?</summary>
+    <div class="dbody"><p>OncePerRequestFilter is a Spring base class that guarantees doFilterInternal() executes exactly once per HTTP request, even if the request is forwarded internally (Spring MVC dispatching can invoke filters multiple times). JWT validation is idempotent but loading user from DB on every invocation is wasteful. OncePerRequestFilter prevents double-execution. Extend it for your JWT filter and override doFilterInternal().</p></div>
+  </details>
+
+  <details>
+    <summary>Q4. What is the difference between an Access Token and a Refresh Token?</summary>
+    <div class="dbody"><p><strong>Access Token:</strong> Short-lived (15 min – 1 hour). Sent with every API request in Authorization header. Stateless — server validates signature only. If stolen, expires quickly.</p><p><strong>Refresh Token:</strong> Long-lived (7-30 days). Sent only to /auth/refresh endpoint. Should be stored server-side (DB) for revocation capability. Used to obtain new access tokens when they expire. Acts as a "stay logged in" mechanism without keeping access tokens alive long.</p></div>
+  </details>
+
+  <details>
+    <summary>Q5. How does the SecurityContext get populated in a stateless JWT system?</summary>
+    <div class="dbody"><p>In stateless mode, SecurityContext starts empty on every request. The JwtAuthFilter (OncePerRequestFilter) intercepts the request, extracts the JWT from the Authorization header, validates it, extracts the email/authorities from the payload, loads UserDetails (optionally), creates an authenticated UsernamePasswordAuthenticationToken, and calls SecurityContextHolder.getContext().setAuthentication(token). After the response, clearContext() is called. SecurityContext is rebuilt from scratch every single request — never saved to session.</p></div>
+  </details>
+
+  <details>
+    <summary>Q6. What happens if the JWT secret key is the same across microservices?</summary>
+    <div class="dbody"><p>That's intentional and correct. If Service A issues a JWT signed with secret key K, and Service B has the same key K, Service B can validate tokens issued by Service A. This enables single sign-on across microservices — one login works everywhere. The risk: key must be distributed securely to all services. Use a secret management tool (Vault, AWS Secrets Manager) in production. Key rotation requires updating all services simultaneously.</p></div>
+  </details>
+
+  <details>
+    <summary>Q7. Why is storing JWT in localStorage risky?</summary>
+    <div class="dbody"><p>localStorage is accessible to any JavaScript on the page — including code injected via XSS attacks. If a third-party script (analytics, ad network, npm package) is compromised, it can read the JWT from localStorage and send it to an attacker. An attacker with your JWT can make authenticated API calls as you. HttpOnly cookies are inaccessible to JavaScript (only sent by the browser automatically) — they can't be stolen via XSS. Trade-off: HttpOnly cookies are vulnerable to CSRF (use SameSite cookie attribute + CSRF token).</p></div>
+  </details>
+
+  <details>
+    <summary>Q8. How does JWT signature verification work?</summary>
+    <div class="dbody"><p>When validating a JWT: (1) Take the header and payload from the incoming token. (2) Re-compute the signature using your secret key: HMAC-SHA256(header.payload, secretKey). (3) Compare the computed signature with the signature embedded in the token. If they match → the token is genuine and unmodified. If they don't match → the token was tampered with or was signed by a different key → reject with 401. The secret key never leaves your server — it can't be extracted from the signature.</p></div>
+  </details>
+
+  <details>
+    <summary>Q9. What happens when a JWT expires?</summary>
+    <div class="dbody"><p>The JJWT library throws ExpiredJwtException when parseClaims() is called on an expired token. Your JwtAuthFilter catches this exception (or isTokenValid() returns false) and does NOT populate the SecurityContext. The request proceeds with no Authentication. The AuthorizationFilter then finds no authentication → throws AuthenticationException → returns 401. The client should catch 401, use the refresh token to get a new access token, and retry the original request.</p></div>
+  </details>
+
+  <details>
+    <summary>Q10. Can you invalidate a JWT before it expires in a stateless system?</summary>
+    <div class="dbody"><p><strong>Not natively.</strong> JWT is stateless — the server holds no record of issued tokens. Options: (1) Token blacklist — store invalidated jti (JWT ID) in Redis with TTL matching the token expiry. Check blacklist on every request (adds a Redis lookup, partially defeats stateless). (2) Short expiry — 15-minute tokens "expire" quickly anyway. (3) Refresh token revocation — while the access token stays valid until expiry, revoking the refresh token prevents new access tokens. Most production systems use a combination of approaches.</p></div>
+  </details>
+</div>
+
+<!-- QUIZ -->
+<div class="section" id="quiz">
+  <div class="sec-hdr"><div class="sec-num">📝</div><div><div class="sec-title">20 Quiz Questions</div><div class="sec-sub">JWT focused — click to reveal answers</div></div></div>
+
+  <details><summary><span class="qnum">Q1</span> What does the "Bearer" in "Authorization: Bearer eyJ..." mean?</summary><div class="dbody"><strong>Answer:</strong> "Bearer" is the authentication scheme name. It means "the bearer of this token has the right to access." It's part of the OAuth 2.0 Bearer Token RFC. The format is always: <code>Authorization: Bearer &lt;token&gt;</code>. Your filter strips the "Bearer " prefix to get just the JWT string.</div></details>
+
+  <details><summary><span class="qnum">Q2</span> True or False: JWT payload is encrypted and cannot be read without the secret key.</summary><div class="dbody"><strong>Answer: FALSE.</strong> JWT payload is Base64URL ENCODED — not encrypted. Anyone can decode it and read the claims. The secret key is only needed to VERIFY the signature (integrity), not to READ the data. Never put sensitive information in the JWT payload.</div></details>
+
+  <details><summary><span class="qnum">Q3</span> What JWT claim tells the server when the token was created?</summary><div class="dbody"><strong>Answer: iat (Issued At).</strong> A Unix timestamp representing when the token was issued. Standard claim defined in the JWT spec.</div></details>
+
+  <details><summary><span class="qnum">Q4</span> What JWT claim causes ExpiredJwtException when the current time is past it?</summary><div class="dbody"><strong>Answer: exp (Expiration Time).</strong> Unix timestamp. JJWT automatically checks this when parsing — if current time > exp, it throws ExpiredJwtException.</div></details>
+
+  <details><summary><span class="qnum">Q5</span> Why does OncePerRequestFilter exist?</summary><div class="dbody"><strong>Answer:</strong> To guarantee the filter's logic runs exactly ONCE per HTTP request. Without it, Spring MVC's internal forwarding (e.g., for error handling, view rendering) can cause a filter to execute multiple times for a single client request.</div></details>
+
+  <details><summary><span class="qnum">Q6</span> In STATELESS mode, where is the SecurityContext stored between requests?</summary><div class="dbody"><strong>Answer: Nowhere — it isn't.</strong> In STATELESS mode, SecurityContext is not saved anywhere between requests. It's rebuilt from the JWT on every single request and cleared after the response. No HttpSession involvement.</div></details>
+
+  <details><summary><span class="qnum">Q7</span> Which exception does JJWT throw when the signature doesn't match?</summary><div class="dbody"><strong>Answer: SignatureException.</strong> This happens when the token was modified after signing, or when validated with a different key than was used to sign it.</div></details>
+
+  <details><summary><span class="qnum">Q8</span> Why should the JWT signing secret be stored in an environment variable, not application.properties?</summary><div class="dbody"><strong>Answer:</strong> application.properties can be accidentally committed to Git version control, exposing the secret to anyone with repo access. Environment variables exist only in the running process's environment and are not tracked by Git. In production, use a secrets manager (AWS Secrets Manager, HashiCorp Vault).</div></details>
+
+  <details><summary><span class="qnum">Q9</span> A user's role changes from USER to ADMIN but they still have their old JWT. What role does the server see?</summary><div class="dbody"><strong>Answer: USER (the old role).</strong> If your filter trusts claims from the JWT payload, the stale role is used until the token expires. If the filter loads fresh UserDetails from DB on every request, it gets the updated role. This is the trade-off between trusting JWT claims (fast but potentially stale) vs. DB lookup (accurate but extra query).</div></details>
+
+  <details><summary><span class="qnum">Q10</span> True or False: Refresh tokens should be stateless like access tokens.</summary><div class="dbody"><strong>Answer: FALSE.</strong> Refresh tokens should be stored server-side (in a database). This allows revocation — if a refresh token is compromised or the user logs out, you delete it from the database. A stateless refresh token can't be revoked before expiry. The whole point of refresh tokens is controllable long-term session management.</div></details>
+
+  <details><summary><span class="qnum">Q11</span> What does jwtUtil.generateToken() return?</summary><div class="dbody"><strong>Answer: A compact JWT string</strong> in the format Header.Payload.Signature — all Base64URL encoded and joined by dots. Typically starts with "eyJ" (Base64URL encoding of {"alg").</div></details>
+
+  <details><summary><span class="qnum">Q12</span> Why is the JWT filter added with addFilterBefore(..., UsernamePasswordAuthenticationFilter.class)?</summary><div class="dbody"><strong>Answer:</strong> It ensures the JWT filter runs BEFORE the default username/password authentication filter. This way, the SecurityContext is populated from the JWT before any authorization decisions are made. If the JWT filter ran after authorization checks, they'd always fail (empty context).</div></details>
+
+  <details><summary><span class="qnum">Q13</span> What should the JwtAuthFilter do when Authorization header is missing?</summary><div class="dbody"><strong>Answer: Call chain.doFilter() and return.</strong> Don't throw an exception — just pass the request through without setting authentication. The AuthorizationFilter downstream will determine if authentication is required (based on the URL rules). For public endpoints (permitAll), the request proceeds fine. For protected endpoints, it returns 401.</div></details>
+
+  <details><summary><span class="qnum">Q14</span> In the JwtAuthFilter, why check if SecurityContextHolder.getContext().getAuthentication() == null before setting it?</summary><div class="dbody"><strong>Answer:</strong> To prevent overwriting an existing valid authentication. If another filter or mechanism already populated the SecurityContext, you shouldn't overwrite it with JWT-based auth. It's a defensive check.</div></details>
+
+  <details><summary><span class="qnum">Q15</span> True or False: CSRF protection is needed for JWT-based REST APIs.</summary><div class="dbody"><strong>Answer: FALSE.</strong> CSRF exploits automatic browser cookie sending. JWT tokens are in Authorization headers — browsers never automatically include custom headers in cross-site requests. CSRF protection is unnecessary and should be disabled: <code>.csrf(csrf -> csrf.disable())</code>.</div></details>
+
+  <details><summary><span class="qnum">Q16</span> What is the sub claim in a JWT?</summary><div class="dbody"><strong>Answer: Subject.</strong> Identifies who the token is about — typically the user's email or userId. It's the standard claim returned by <code>claims.getSubject()</code> in JJWT.</div></details>
+
+  <details><summary><span class="qnum">Q17</span> A JWT is intercepted via MITM attack. What prevents the attacker from using it?</summary><div class="dbody"><strong>Answer: Nothing, if it hasn't expired yet.</strong> This is why HTTPS is non-negotiable. If the token is intercepted (which HTTPS prevents), the attacker can use it until it expires. Short expiry limits the window. HTTPS + short expiry = standard defense. You cannot "detect" that a token was stolen in a stateless system.</div></details>
+
+  <details><summary><span class="qnum">Q18</span> Which PasswordEncoder is recommended for production in Spring Security?</summary><div class="dbody"><strong>Answer: BCryptPasswordEncoder.</strong> Deliberately slow, includes auto-salting, designed specifically for password hashing. new BCryptPasswordEncoder() uses cost factor 10 by default. Never use MD5 or SHA-1 for passwords.</div></details>
+
+  <details><summary><span class="qnum">Q19</span> What is the minimum recommended length for a JWT HMAC-SHA256 secret key?</summary><div class="dbody"><strong>Answer: 32 characters (256 bits).</strong> HS256 uses a 256-bit key. Using a shorter key either throws an error (with strict JJWT) or weakens security. Use a cryptographically random string, not a memorable password.</div></details>
+
+  <details><summary><span class="qnum">Q20</span> In STATELESS SessionCreationPolicy, what happens if you call HttpSession from inside a controller?</summary><div class="dbody"><strong>Answer:</strong> You CAN still call request.getSession() and it works — Spring Security's stateless policy prevents Spring Security from creating/using sessions for AUTHENTICATION context storage. It doesn't prevent session creation entirely in your business code. However, you should avoid it in a stateless architecture to maintain the design intent.</div></details>
+</div>
+
+<!-- MEMORY -->
+<div class="section" id="memory">
+  <div class="sec-hdr"><div class="sec-num">🧠</div><div><div class="sec-title">Never Forget These</div><div class="sec-sub">JWT memory tricks that stick forever</div></div></div>
+
+  <div class="mem"><div class="trick">🪪 JWT = Portable identity card. Not a locker key.</div><div class="exp">Session cookie = ticket for the server's storage. JWT = the document ITSELF containing your identity. The server just checks the stamp (signature).</div></div>
+  <div class="mem"><div class="trick">👁️ JWT is encoded, NOT encrypted. Anyone can decode the payload.</div><div class="exp">Base64URL is trivially reversible. The security is in the SIGNATURE (can't forge without secret key), not in hiding the data.</div></div>
+  <div class="mem"><div class="trick">🔐 Header.Payload.Signature — three Base64URL parts, dot-separated.</div><div class="exp">Header = algorithm. Payload = user claims. Signature = HMAC(header.payload, secret). Change anything → signature mismatch → 401.</div></div>
+  <div class="mem"><div class="trick">⏱️ Access token = short (15 min). Refresh token = long (7-30 days, stored in DB).</div><div class="exp">Short access token = small theft window. Refresh token in DB = can be revoked. Two tokens, two purposes.</div></div>
+  <div class="mem"><div class="trick">🔄 SecurityContext in JWT = rebuilt from scratch EVERY request.</div><div class="exp">No session. No persistence. JwtAuthFilter recreates it on every call. Cleared after every response. That's what stateless means.</div></div>
+  <div class="mem"><div class="trick">🎯 OncePerRequestFilter = your filter runs exactly once, even with internal forwards.</div><div class="exp">Extend it for your JwtAuthFilter. Override doFilterInternal(). Spring handles the "exactly once" guarantee.</div></div>
+  <div class="mem"><div class="trick">🔑 Secret key = the only thing keeping JWT secure. Leak it = game over.</div><div class="exp">Store in environment variables. Never in source code. Never in logs. Rotate periodically. 256+ bits minimum.</div></div>
+  <div class="mem"><div class="trick">🚫 JWT logout = not trivial. Token lives until expiry.</div><div class="exp">Delete from localStorage = UX logout only. Token still valid server-side. Use blacklist in Redis OR rely on short expiry. No perfect solution.</div></div>
+  <div class="mem"><div class="trick">📦 Don't put sensitive data in JWT. Payload is readable.</div><div class="exp">Store only: userId, email, role. Never: passwords, SSNs, credit cards, medical data.</div></div>
+  <div class="mem"><div class="trick">🌐 HTTPS is non-negotiable. Without it, JWT in headers can be intercepted.</div><div class="exp">Short expiry + HTTPS = standard defense. No HTTPS = no real security regardless of JWT sophistication.</div></div>
+
+  <div style="margin-top:28px">
+    <h2>The JWT Checklist (Production)</h2>
+    <div class="card blue" style="font-size:14px;line-height:2.1">
+      <p>✅ HTTPS everywhere (no exceptions)</p>
+      <p>✅ Access token expiry ≤ 60 minutes</p>
+      <p>✅ Refresh tokens stored in database (revocable)</p>
+      <p>✅ Secret key 256+ bits, in environment variables, NOT in code</p>
+      <p>✅ No PII/sensitive data in JWT payload</p>
+      <p>✅ SessionCreationPolicy.STATELESS in SecurityConfig</p>
+      <p>✅ CSRF disabled (.csrf(csrf -> csrf.disable()))</p>
+      <p>✅ JWT filter extends OncePerRequestFilter</p>
+      <p>✅ addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)</p>
+      <p>✅ All JWT exceptions caught and return 401 (not 500)</p>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:40px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p>Spring Security Part 3 — JWT Authentication & Stateless Security Complete ✅</p>
+  <p style="margin-top:8px;font-size:13px">Next: Part 4 — Authorization, Roles & Method Security | Part 5 — OAuth2 & Social Login</p>
+</div>
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll',()=>{const d=document.documentElement,t=d.scrollTop||document.body.scrollTop;document.getElementById('pb').style.width=(t/(d.scrollHeight-d.clientHeight)*100)+'%';});
+  document.querySelectorAll('.section[id]').forEach(s=>{new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.getAttribute('href')==='#'+x.target.id));});},{threshold:.3}).observe(s);});
+</script>
+</body>
+</html>
+

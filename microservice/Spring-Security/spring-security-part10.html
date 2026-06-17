@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 10 — Interview Mastery & Complete Architecture</title>
+<style>
+  :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;--yellow:#e3b341;--accent:#1f6feb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--yellow);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--yellow);border-left-color:var(--yellow);background:rgba(227,179,65,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:960px;margin:0 auto;padding:40px 40px 80px;}
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:34px;font-weight:800;background:linear-gradient(135deg,var(--yellow),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:620px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.y{border-color:var(--yellow);color:var(--yellow);}.badge.b{border-color:var(--blue);color:var(--blue);}.badge.g{border-color:var(--green);color:var(--green);}.badge.r{border-color:var(--red);color:var(--red);}
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--yellow),var(--orange));color:#000;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}.sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--cyan);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}li{margin-bottom:5px;color:#c9d1d9;}strong{color:var(--text);}
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}.card.green{border-left:4px solid var(--green);}.card.red{border-left:4px solid var(--red);}.card.orange{border-left:4px solid var(--orange);}.card.purple{border-left:4px solid var(--purple);}.card.yellow{border-left:4px solid var(--yellow);}.card.cyan{border-left:4px solid var(--cyan);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+  .ibox{background:linear-gradient(135deg,rgba(63,185,80,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .flow{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;margin:15px 0;}
+  .flow-title{color:var(--text2);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+  .flow-steps{display:flex;flex-direction:column;gap:0;}
+  .flow-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;}
+  .flow-step:not(:last-child){border-bottom:1px solid var(--border);}
+  .step-num{background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;}
+  .step-content{flex:1;}
+  .step-label{font-weight:600;color:var(--text);font-size:14px;}
+  .step-desc{color:var(--text2);font-size:13px;margin-top:2px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:14px 0;}
+  @media(max-width:768px){.grid2,.grid3{grid-template-columns:1fr;}.sidebar{display:none;}.main{padding:20px;}}
+  .compare{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  .compare th{background:var(--bg3);color:var(--text2);padding:10px 14px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);}
+  .compare td{padding:10px 14px;border-bottom:1px solid var(--border);color:#c9d1d9;}
+  .compare tr:last-child td{border-bottom:none;}
+  details{margin:10px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  summary{padding:12px 15px;cursor:pointer;font-weight:600;background:var(--bg2);color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  summary::after{content:'▼';font-size:12px;color:var(--text2);}
+  details[open] summary::after{content:'▲';}
+  details .inner{padding:15px;background:var(--bg);border-top:1px solid var(--border);}
+  .chain{display:flex;flex-direction:column;gap:2px;margin:16px 0;}
+  .chain-row{display:flex;align-items:center;gap:6px;}
+  .chain-box{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:12px;font-weight:600;flex:1;text-align:center;}
+  .chain-box.f{border-color:var(--blue);color:var(--blue);}
+  .chain-box.a{border-color:var(--green);color:var(--green);}
+  .chain-box.e{border-color:var(--red);color:var(--red);}
+  .chain-box.z{border-color:var(--yellow);color:var(--yellow);}
+  .chain-box.c{border-color:var(--cyan);color:var(--cyan);}
+  .chain-arrow{color:var(--text2);font-size:16px;text-align:center;padding:0 2px;}
+  .cheat{background:var(--bg2);border:1px solid var(--yellow);border-radius:10px;padding:20px;margin:16px 0;}
+  .cheat-title{color:var(--yellow);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+  .cheat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .cheat-row:last-child{border-bottom:none;}
+  .cheat-key{color:var(--text2);flex:1;}
+  .cheat-val{color:var(--text);flex:2;}
+  .vs-box{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:14px 0;}
+  .vs-left{padding:15px;background:rgba(248,81,73,.05);border-right:1px solid var(--border);}
+  .vs-right{padding:15px;background:rgba(63,185,80,.05);}
+  .vs-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+  .vs-label.red{color:var(--red);}.vs-label.green{color:var(--green);}
+</style>
+</head>
+<body>
+<div id="pb" class="pb"></div>
+<div class="layout">
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Part 10 — Final</div>
+    <div class="sb-title">Interview Mastery & Complete Architecture</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#bigpicture" class="nav-item">1. The Complete Big Picture</a>
+  <a href="#stateful-flow" class="nav-item">2. Stateful Login Flow</a>
+  <a href="#jwt-flow" class="nav-item">3. Stateless JWT Flow</a>
+  <a href="#filter-chain" class="nav-item">4. Filter Chain Walkthrough</a>
+  <a href="#context-life" class="nav-item">5. SecurityContext Lifecycle</a>
+  <a href="#key-concepts" class="nav-item">6. Key Interview Concepts</a>
+  <a href="#interview25" class="nav-item">7. Top 25 Interview Qs</a>
+  <a href="#enterprise" class="nav-item">8. Enterprise Architectures</a>
+  <a href="#mistakes" class="nav-item">9. Common Mistakes</a>
+  <a href="#debugging" class="nav-item">10. Debugging</a>
+  <a href="#fullarch" class="nav-item">11. Complete Architecture</a>
+  <a href="#memmap" class="nav-item">12. Mental Model Map</a>
+  <a href="#revision" class="nav-item">13. Rapid Revision Sheet</a>
+  <a href="#quiz50" class="nav-item">Quiz — 50 Questions</a>
+</nav>
+
+<main class="main">
+<div class="hero">
+  <h1>Spring Security Part 10 — Final</h1>
+  <p class="sub">Interview Mastery, Complete Architecture & End-to-End Mental Model — everything connected</p>
+  <div class="badges">
+    <span class="badge y">Complete Picture</span>
+    <span class="badge b">25 Interview Qs</span>
+    <span class="badge g">50 Quiz Qs</span>
+    <span class="badge r">Common Mistakes</span>
+    <span class="badge y">Rapid Revision</span>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<div class="section" id="bigpicture">
+  <div class="sec-hdr">
+    <div class="sec-num">1</div>
+    <div><div class="sec-title">The Complete Big Picture</div><div class="sec-sub">All Spring Security components connected in one view</div></div>
+  </div>
+  <p>Spring Security is a <strong>filter-based, pluggable security pipeline</strong>. Every HTTP request passes through a chain of filters before reaching your controller. Here's how all the pieces connect:</p>
+  <div class="chain">
+    <div class="chain-row"><div class="chain-box f">HTTP Request</div></div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row"><div class="chain-box f">DelegatingFilterProxy (Servlet → Spring bridge)</div></div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row"><div class="chain-box f">FilterChainProxy (Spring Security entry point)</div></div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row">
+      <div class="chain-box c">SecurityContextHolderFilter</div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box a">Custom JWT Filter</div>
+      <div class="chain-arrow">→</div>
+      <div class="chain-box a">UsernamePasswordAuthFilter</div>
+    </div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row"><div class="chain-box e">ExceptionTranslationFilter (catches auth/access exceptions)</div></div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row"><div class="chain-box z">AuthorizationFilter (role/permission check)</div></div>
+    <div style="text-align:center;color:var(--text2);font-size:18px;">↓</div>
+    <div class="chain-row"><div class="chain-box" style="border-color:var(--green);color:var(--green);">✅ Controller Method</div></div>
+  </div>
+  <h2>Authentication Engine</h2>
+  <div class="grid3">
+    <div class="card blue"><div class="card-title">AuthenticationManager</div><p>Coordinator. Loops through providers. Doesn't authenticate itself.</p></div>
+    <div class="card green"><div class="card-title">AuthenticationProvider</div><p>Does the actual work. DaoAuthenticationProvider for DB-backed auth.</p></div>
+    <div class="card cyan"><div class="card-title">UserDetailsService</div><p>Loads user from DB. Returns UserDetails with password + authorities.</p></div>
+  </div>
+  <div class="grid3">
+    <div class="card orange"><div class="card-title">PasswordEncoder</div><p>BCrypt. Compares submitted password against stored hash.</p></div>
+    <div class="card purple"><div class="card-title">SecurityContext</div><p>Holds current user's Authentication. Stored in ThreadLocal.</p></div>
+    <div class="card yellow"><div class="card-title">Authentication object</div><p>principal + credentials + authorities + isAuthenticated flag.</p></div>
+  </div>
+</div>
+
+<!-- SECTION 2 -->
+<div class="section" id="stateful-flow">
+  <div class="sec-hdr">
+    <div class="sec-num">2</div>
+    <div><div class="sec-title">End-to-End Stateful Login Flow</div><div class="sec-sub">Session-based authentication — step by step</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">Session-based login (traditional / browser app)</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">POST /login with username + password</div><div class="step-desc">Browser form submits credentials</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">UsernamePasswordAuthenticationFilter intercepts</div><div class="step-desc">Extracts credentials, creates unauthenticated token</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">AuthenticationManager → AuthenticationProvider</div><div class="step-desc">Manager delegates to DaoAuthenticationProvider</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">UserDetailsService loads user from DB</div><div class="step-desc">Fetches UserDetails: hashed password, roles</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">BCrypt verifies password</div><div class="step-desc">encoder.matches(submitted, stored) → true/false</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">Authentication marked as authenticated</div><div class="step-desc">UsernamePasswordAuthenticationToken with authorities</div></div></div>
+      <div class="flow-step"><div class="step-num">7</div><div class="step-content"><div class="step-label">SecurityContext updated, session created</div><div class="step-desc">Authentication stored in HTTP session. JSESSIONID cookie returned.</div></div></div>
+      <div class="flow-step"><div class="step-num">8</div><div class="step-content"><div class="step-label">Future requests: JSESSIONID → session lookup → SecurityContext restored</div><div class="step-desc">No re-login needed until session expires</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3 -->
+<div class="section" id="jwt-flow">
+  <div class="sec-hdr">
+    <div class="sec-num">3</div>
+    <div><div class="sec-title">End-to-End Stateless JWT Flow</div><div class="sec-sub">Every request carries its own proof of identity</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">JWT-based authentication (REST API / mobile / microservices)</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">POST /auth/login with credentials</div><div class="step-desc">Client sends username + password to login endpoint</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">AuthenticationManager validates credentials</div><div class="step-desc">Same flow as stateful — UserDetailsService + BCrypt</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">JWT generated and returned</div><div class="step-desc">jwtService.generateToken(user) → signed JWT with user ID, roles, expiry</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Client stores JWT (in memory ideally)</div><div class="step-desc">No session on server. Server stores nothing.</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">Every API request: Authorization: Bearer &lt;token&gt;</div><div class="step-desc">Client attaches JWT in every request header</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">JwtAuthFilter (OncePerRequestFilter) runs</div><div class="step-desc">Extracts token, validates signature + expiry, loads user</div></div></div>
+      <div class="flow-step"><div class="step-num">7</div><div class="step-content"><div class="step-label">SecurityContext populated</div><div class="step-desc">Authentication object set — user is now "authenticated" for this request</div></div></div>
+      <div class="flow-step"><div class="step-num">8</div><div class="step-content"><div class="step-label">AuthorizationFilter checks roles → Controller executes</div><div class="step-desc">After request: SecurityContext discarded. No session saved.</div></div></div>
+    </div>
+  </div>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>Key difference from stateful:</strong> In JWT, SecurityContext is rebuilt from scratch on <em>every single request</em>. There's no session memory. That's the price of statelessness — and the benefit for scalability.</div></div>
+</div>
+
+<!-- SECTION 4 -->
+<div class="section" id="filter-chain">
+  <div class="sec-hdr">
+    <div class="sec-num">4</div>
+    <div><div class="sec-title">Filter Chain Walkthrough</div><div class="sec-sub">Every request's journey through Spring Security</div></div>
+  </div>
+  <p><strong>DelegatingFilterProxy</strong> bridges the servlet container and Spring's ApplicationContext. The servlet container knows about it, and it delegates to Spring beans.</p>
+  <p><strong>FilterChainProxy</strong> holds multiple SecurityFilterChains. It picks the right chain based on URL pattern and sends the request through it.</p>
+  <table class="compare">
+    <tr><th>Filter</th><th>Job</th></tr>
+    <tr><td>SecurityContextHolderFilter</td><td>Load SecurityContext from session (stateful) or create empty one</td></tr>
+    <tr><td>CsrfFilter</td><td>Validate CSRF token for state-changing requests (POST/PUT/DELETE)</td></tr>
+    <tr><td>UsernamePasswordAuthenticationFilter</td><td>Handle POST /login form submissions</td></tr>
+    <tr><td>JwtAuthFilter (custom)</td><td>Read JWT from Authorization header, populate SecurityContext</td></tr>
+    <tr><td>RememberMeAuthenticationFilter</td><td>Check remember-me cookie, restore authentication</td></tr>
+    <tr><td>ExceptionTranslationFilter</td><td>Catch AuthenticationException → 401, AccessDeniedException → 403</td></tr>
+    <tr><td>AuthorizationFilter</td><td>Check if SecurityContext user has required role/authority</td></tr>
+  </table>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div><strong>Order is everything.</strong> JWT filter must run BEFORE AuthorizationFilter. If it runs after, SecurityContext is empty when authorization is checked — every request gets 401.</div></div>
+</div>
+
+<!-- SECTION 5 -->
+<div class="section" id="context-life">
+  <div class="sec-hdr">
+    <div class="sec-num">5</div>
+    <div><div class="sec-title">SecurityContext Complete Lifecycle</div><div class="sec-sub">Where the current user lives during a request</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card blue"><div class="card-title">Stateful (session-based)</div><ol style="padding-left:18px;"><li>Request arrives</li><li>SecurityContextHolderFilter loads context from HTTP session</li><li>Request processed with user's context</li><li>Context saved BACK to session</li><li>SecurityContextHolder cleared</li></ol></div>
+    <div class="card green"><div class="card-title">Stateless (JWT-based)</div><ol style="padding-left:18px;"><li>Request arrives</li><li>Empty context created</li><li>JWT filter populates context</li><li>Request processed</li><li>Context DISCARDED — never saved</li></ol></div>
+  </div>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>ThreadLocal:</strong> SecurityContextHolder stores Authentication in a ThreadLocal — each thread has its own copy. This is why concurrent requests don't mix up users. But it also means SecurityContext doesn't automatically propagate to new threads (@Async methods).</div></div>
+  <pre><code>// Accessing current user anywhere in your code
+Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+String username = auth.getName();
+Collection&lt;? extends GrantedAuthority&gt; roles = auth.getAuthorities();
+
+// In REST controllers — Spring injects automatically
+@GetMapping("/me")
+public ResponseEntity&lt;?&gt; getMe(@AuthenticationPrincipal UserDetails user) {
+    return ResponseEntity.ok(user.getUsername());
+}</code></pre>
+</div>
+
+<!-- SECTION 6 -->
+<div class="section" id="key-concepts">
+  <div class="sec-hdr">
+    <div class="sec-num">6</div>
+    <div><div class="sec-title">Key Interview Concepts — Side by Side</div><div class="sec-sub">The most-asked confusing pairs — know them cold</div></div>
+  </div>
+
+  <h2>Authentication vs Authorization</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">Authentication</div><p>"Who are you?" — verifying identity. Login, token validation. 401 when it fails.</p></div>
+    <div class="vs-right"><div class="vs-label green">Authorization</div><p>"What can you do?" — checking permissions. Role checks. 403 when it fails.</p></div>
+  </div>
+
+  <h2>AuthenticationManager vs AuthenticationProvider</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">AuthenticationManager</div><p>Coordinator. Loops through all providers. Doesn't validate credentials itself. ProviderManager is the default implementation.</p></div>
+    <div class="vs-right"><div class="vs-label green">AuthenticationProvider</div><p>Does the real work. DaoAuthenticationProvider → calls UserDetailsService + PasswordEncoder. You extend this for custom auth (OTP, API key).</p></div>
+  </div>
+
+  <h2>hasRole() vs hasAuthority()</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">hasRole("ADMIN")</div><p>Internally checks for <code>ROLE_ADMIN</code>. Spring auto-adds the ROLE_ prefix. Use for broad access categories.</p></div>
+    <div class="vs-right"><div class="vs-label green">hasAuthority("DELETE_USER")</div><p>Checks exact string. No prefix added. Use for fine-grained permissions. Preferred in modern enterprise systems.</p></div>
+  </div>
+
+  <h2>401 vs 403</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">401 Unauthorized</div><p>Not authenticated. "I don't know who you are." No token, bad token, expired token. AuthenticationEntryPoint handles this.</p></div>
+    <div class="vs-right"><div class="vs-label green">403 Forbidden</div><p>Authenticated but not allowed. "I know who you are — you just can't do this." AccessDeniedHandler handles this.</p></div>
+  </div>
+
+  <h2>CSRF vs CORS</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">CSRF</div><p>Malicious site tricks browser into sending authenticated request to your site. Prevented by CSRF tokens (browser can't read them cross-site). Disable for stateless JWT APIs.</p></div>
+    <div class="vs-right"><div class="vs-label green">CORS</div><p>Browser blocks cross-origin AJAX by default. CORS is your permission system telling browsers which origins are allowed. Server-side policy, browser-enforced.</p></div>
+  </div>
+
+  <h2>Access Token vs Refresh Token</h2>
+  <table class="compare">
+    <tr><th></th><th>Access Token</th><th>Refresh Token</th></tr>
+    <tr><td>Expiry</td><td>Short (15 min)</td><td>Long (7-30 days)</td></tr>
+    <tr><td>Purpose</td><td>Authorize API calls</td><td>Get new access tokens without re-login</td></tr>
+    <tr><td>Sent to</td><td>All protected endpoints</td><td>Only /auth/refresh</td></tr>
+    <tr><td>Revocable</td><td>Hard (needs blacklist)</td><td>Yes — delete from DB</td></tr>
+  </table>
+
+  <h2>OAuth2 vs JWT</h2>
+  <div class="vs-box">
+    <div class="vs-left"><div class="vs-label red">OAuth2</div><p>An authorization <em>protocol/framework</em>. Defines how to delegate access. Doesn't specify token format.</p></div>
+    <div class="vs-right"><div class="vs-label green">JWT</div><p>A token <em>format</em>. Can be used inside OAuth2 flows. Self-contained, signed, portable.</p></div>
+  </div>
+  <div class="alert tip"><div class="alert-icon">💜</div><div>OAuth2 is the "how to get permission" protocol. JWT is the "what the token looks like" format. They complement each other — OAuth2 flows often issue JWTs as access tokens.</div></div>
+</div>
+
+<!-- SECTION 7 -->
+<div class="section" id="interview25">
+  <div class="sec-hdr">
+    <div class="sec-num">7</div>
+    <div><div class="sec-title">Top 25 Advanced Interview Questions</div><div class="sec-sub">With beginner, intermediate, and advanced answers</div></div>
+  </div>
+
+  <details><summary>Q1: Explain the Spring Security filter chain architecture.</summary><div class="inner">
+    <p><strong>Beginner:</strong> Spring Security uses filters to intercept requests before they reach controllers.</p>
+    <p><strong>Intermediate:</strong> DelegatingFilterProxy bridges servlet container to Spring. FilterChainProxy holds multiple SecurityFilterChains. Requests pass through filters in order: context loading → authentication → exception handling → authorization.</p>
+    <p><strong>Advanced:</strong> FilterChainProxy pattern-matches URL to select the right chain. Filters have numeric ordering. ExceptionTranslationFilter wraps downstream execution to catch AuthenticationException and AccessDeniedException. SecurityContextHolderFilter manages ThreadLocal context lifecycle per request.</p>
+  </div></details>
+
+  <details><summary>Q2: How does AuthenticationManager decide which provider to use?</summary><div class="inner">
+    <p><strong>Answer:</strong> ProviderManager (the default AuthenticationManager) iterates through registered AuthenticationProviders calling <code>supports(authenticationClass)</code> on each. The first provider that returns true is used to authenticate. If none succeed, AuthenticationException is thrown.</p>
+    <p><strong>Interview trap:</strong> "AuthenticationManager does the authentication." — Wrong. It delegates. The providers do the actual work.</p>
+  </div></details>
+
+  <details><summary>Q3: What happens inside DaoAuthenticationProvider?</summary><div class="inner">
+    <p><strong>Answer:</strong></p>
+    <ol>
+      <li>Calls UserDetailsService.loadUserByUsername() to fetch user from DB</li>
+      <li>Checks if account is enabled, non-expired, non-locked</li>
+      <li>Calls PasswordEncoder.matches(submittedPassword, storedHash)</li>
+      <li>If match: returns authenticated UsernamePasswordAuthenticationToken with authorities</li>
+      <li>If fail: throws BadCredentialsException</li>
+    </ol>
+  </div></details>
+
+  <details><summary>Q4: Why does OncePerRequestFilter exist?</summary><div class="inner">
+    <p><strong>Answer:</strong> Without it, filters can execute multiple times when requests are forwarded or dispatched internally (e.g., error pages, RequestDispatcher.forward()). OncePerRequestFilter uses a request attribute to track if it already ran — guarantees single execution per HTTP request.</p>
+  </div></details>
+
+  <details><summary>Q5: Where is SecurityContext stored in stateful vs stateless apps?</summary><div class="inner">
+    <p><strong>Stateful:</strong> SecurityContextHolderFilter saves context to the HTTP session (HttpSessionSecurityContextRepository). Loaded on next request from JSESSIONID.</p>
+    <p><strong>Stateless:</strong> SecurityContext lives only for the duration of the request in ThreadLocal. Never saved. Rebuilt on every request from JWT. NullSecurityContextRepository prevents any session saving.</p>
+  </div></details>
+
+  <details><summary>Q6: Why can't @ControllerAdvice handle Spring Security exceptions?</summary><div class="inner">
+    <p><strong>Answer:</strong> @ControllerAdvice catches exceptions thrown by controllers — after the filter chain completes. Security exceptions (AuthenticationException, AccessDeniedException) are thrown inside the filter chain, before the controller is ever reached. The correct handlers are AuthenticationEntryPoint (401) and AccessDeniedHandler (403).</p>
+  </div></details>
+
+  <details><summary>Q7: Explain JWT structure and why the signature matters.</summary><div class="inner">
+    <p><strong>Structure:</strong> Header.Payload.Signature — all Base64URL encoded.</p>
+    <p><strong>Why signature matters:</strong> The signature is HMAC(header+payload, secret) or RSA(header+payload, privateKey). Any tampering with header or payload invalidates the signature. Server verifies signature on every request — prevents forgery. Without signature verification, anyone could modify their roles in the payload.</p>
+  </div></details>
+
+  <details><summary>Q8: How do you revoke a JWT before it expires?</summary><div class="inner">
+    <p><strong>Options:</strong></p>
+    <ul>
+      <li><strong>Redis blacklist:</strong> Store token JTI (unique ID) in Redis on logout. JWT filter checks blacklist before accepting. Fast O(1) lookup. Requires Redis.</li>
+      <li><strong>Short expiry:</strong> Access token 15 min. Logout deletes refresh token. Attacker's window is max 15 min.</li>
+      <li><strong>Refresh rotation:</strong> Each refresh invalidates old refresh token. Stolen refresh token detected when real user tries to refresh.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Q9: What is the difference between hasRole() and hasAuthority()?</summary><div class="inner">
+    <p><strong>hasRole("ADMIN"):</strong> Spring automatically prepends "ROLE_" — checks for "ROLE_ADMIN" in GrantedAuthority list.</p>
+    <p><strong>hasAuthority("ROLE_ADMIN"):</strong> Checks exact string — no prefix added.</p>
+    <p><strong>Practical:</strong> hasRole("ADMIN") == hasAuthority("ROLE_ADMIN"). For fine-grained permissions like "read:reports", use hasAuthority() since prefixing doesn't make sense.</p>
+  </div></details>
+
+  <details><summary>Q10: How does method security (@PreAuthorize) work internally?</summary><div class="inner">
+    <p><strong>Answer:</strong> @EnableMethodSecurity enables Spring AOP proxies around @PreAuthorize-annotated methods. When the method is called, the proxy intercepts, evaluates the SpEL expression against the current SecurityContext, and either allows execution or throws AccessDeniedException.</p>
+    <p><strong>Key point:</strong> This happens INSIDE the controller/service method call, after the filter chain has already run and SecurityContext is populated.</p>
+  </div></details>
+
+  <details><summary>Q11: Explain CSRF protection and when to disable it.</summary><div class="inner">
+    <p><strong>CSRF attack:</strong> Malicious site tricks authenticated browser into making a request to your app — browser auto-sends session cookies.</p>
+    <p><strong>Protection:</strong> CSRF token — server issues a random token, embedded in form or header. Attacker's site can't read it (Same-Origin Policy).</p>
+    <p><strong>When to disable:</strong> REST APIs using JWT in Authorization header. JWT is NOT auto-sent by browsers — attacker's site can't get it. No cookies = no CSRF risk. <code>csrf.disable()</code> is safe for stateless JWT APIs.</p>
+  </div></details>
+
+  <details><summary>Q12: What is ExceptionTranslationFilter and what does it catch?</summary><div class="inner">
+    <p>Sits in the filter chain and wraps downstream execution. Catches two Spring Security exceptions:</p>
+    <ul>
+      <li><strong>AuthenticationException</strong> → delegates to AuthenticationEntryPoint → 401</li>
+      <li><strong>AccessDeniedException</strong> → delegates to AccessDeniedHandler → 403 (or 401 if anonymous user)</li>
+    </ul>
+    <p>Everything else propagates normally. It's the "security exception net."</p>
+  </div></details>
+
+  <details><summary>Q13: Why use asymmetric (RSA) JWT signing in microservices?</summary><div class="inner">
+    <p><strong>Problem with symmetric:</strong> All 20 services share the same secret. If one service is compromised, the attacker can forge JWTs for the entire system.</p>
+    <p><strong>Asymmetric solution:</strong> Auth Server has private key (never shared). All services have public key (safe to distribute). Services verify JWTs without knowing the signing key. Compromise of one service only leaks the public key — already safe to share.</p>
+  </div></details>
+
+  <details><summary>Q14: How does OAuth2 Authorization Code Flow work?</summary><div class="inner">
+    <ol>
+      <li>User clicks "Login with Google"</li>
+      <li>App redirects to Google with client_id, redirect_uri, scope, state</li>
+      <li>Google authenticates user, shows consent screen</li>
+      <li>Google redirects back with authorization code</li>
+      <li>App backend exchanges code for access token (server-to-server, secret not exposed)</li>
+      <li>App uses access token to fetch user info</li>
+      <li>App creates its own JWT for the user</li>
+    </ol>
+    <p><strong>Why the code step?</strong> The code is useless without the client_secret to exchange it. This prevents token exposure in the browser URL.</p>
+  </div></details>
+
+  <details><summary>Q15: What is a Resource Server in Spring Security?</summary><div class="inner">
+    <p>A microservice that serves protected resources and validates JWTs. Configured with <code>http.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))</code>. Uses BearerTokenAuthenticationFilter to extract and validate the token. Can be pointed at JWKS endpoint for auto key rotation.</p>
+  </div></details>
+
+  <details><summary>Q16: How does token propagation work in microservices?</summary><div class="inner">
+    <p>When Service A calls Service B, it forwards the original user's JWT. A Feign RequestInterceptor reads the Authorization header from RequestContextHolder and adds it to all outbound calls automatically.</p>
+    <p><strong>Never generate a new token</strong> inside a service to call downstream — you lose user identity and break the audit trail.</p>
+  </div></details>
+
+  <details><summary>Q17: What is SecurityContextRepository and when would you change it?</summary><div class="inner">
+    <p>Interface that defines how SecurityContext is saved and loaded between requests. Default: HttpSessionSecurityContextRepository (stores in session). For JWT/stateless apps: use NullSecurityContextRepository (store nowhere). This is what SessionCreationPolicy.STATELESS effectively configures.</p>
+  </div></details>
+
+  <details><summary>Q18: How do you handle SecurityContext in @Async methods?</summary><div class="inner">
+    <p>ThreadLocal-based SecurityContextHolder doesn't propagate to new threads. Options:</p>
+    <ul>
+      <li>SecurityContextHolder.setStrategyName(MODE_INHERITABLETHREADLOCAL) — inherits to child threads</li>
+      <li>DelegatingSecurityContextExecutor — wraps executor to propagate context</li>
+      <li>Manual: capture Authentication before async call, set in new thread</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Q19: What is the difference between addFilterBefore, addFilterAfter, addFilterAt?</summary><div class="inner">
+    <p><strong>addFilterBefore(mine, Ref.class)</strong> → mine runs before Ref</p>
+    <p><strong>addFilterAfter(mine, Ref.class)</strong> → mine runs after Ref</p>
+    <p><strong>addFilterAt(mine, Ref.class)</strong> → mine runs at same position as Ref. Does NOT remove Ref — both exist at that position.</p>
+    <p><strong>Most common use:</strong> addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)</p>
+  </div></details>
+
+  <details><summary>Q20: Why should microservices validate JWT even if the API Gateway validated it?</summary><div class="inner">
+    <p>Defense in depth. Gateways can be misconfigured, have bugs, or be bypassed if a service is accidentally exposed. Service-level validation is the safety net. Never assume internal requests are safe — this is Zero Trust principle.</p>
+  </div></details>
+
+  <details><summary>Q21: What is BCrypt's cost factor and why does it matter?</summary><div class="inner">
+    <p>Cost factor N means 2^N iterations of the hashing algorithm. Default is 10 (1024 iterations). Cost 12 = 4096 iterations — significantly slower for brute force. Each increment doubles computation time. You increase cost as hardware gets faster to maintain security. Never decrease it once stored passwords exist.</p>
+  </div></details>
+
+  <details><summary>Q22: Explain session fixation and how Spring handles it.</summary><div class="inner">
+    <p><strong>Attack:</strong> Attacker gives victim a session ID before login. Victim logs in with that ID. Attacker now has a valid authenticated session.</p>
+    <p><strong>Spring's protection:</strong> After successful authentication, Spring creates a NEW session ID and migrates attributes — the old session ID becomes invalid. Configured via <code>sessionManagement().sessionFixation().migrateSession()</code> (default behavior).</p>
+  </div></details>
+
+  <details><summary>Q23: How does concurrent session management work?</summary><div class="inner">
+    <p>Configured via <code>sessionManagement().maximumSessions(1)</code>. Spring tracks active sessions per user using SessionRegistry. When a new login exceeds the max, either the old session is expired (maxSessionsPreventsLogin=false, default) or the new login is rejected (true). Requires HttpSessionEventPublisher bean.</p>
+  </div></details>
+
+  <details><summary>Q24: What is PKCE and why was it introduced for OAuth2?</summary><div class="inner">
+    <p>Proof Key for Code Exchange. An extension for Authorization Code Flow for public clients (mobile apps, SPAs) that can't securely store a client_secret. The app generates a code_verifier, sends its hash (code_challenge) in the auth request, then proves it has the original verifier when exchanging the code for a token. Prevents authorization code interception attacks.</p>
+  </div></details>
+
+  <details><summary>Q25: How would you design authentication for a multi-tenant SaaS application?</summary><div class="inner">
+    <p><strong>Key considerations:</strong></p>
+    <ul>
+      <li>Include tenantId in JWT claims — every downstream service knows which tenant</li>
+      <li>Custom AuthenticationProvider validates both credentials AND tenant ID</li>
+      <li>Multi-tenant filter extracts tenantId from JWT, sets in ThreadLocal</li>
+      <li>All DB queries scoped by tenantId — never serve cross-tenant data</li>
+      <li>Separate signing keys per tenant (optional, high security)</li>
+      <li>Audit logs include tenantId for compliance</li>
+    </ul>
+  </div></details>
+</div>
+
+<!-- SECTION 8 -->
+<div class="section" id="enterprise">
+  <div class="sec-hdr">
+    <div class="sec-num">8</div>
+    <div><div class="sec-title">Enterprise Security Architectures</div><div class="sec-sub">How real companies design it</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card blue"><div class="card-title">Monolith Architecture</div><ul><li>Single Spring Boot app</li><li>Session-based auth or JWT</li><li>SecurityFilterChain in the same app</li><li>UserDetailsService reads from local DB</li><li>Simple — no inter-service complexity</li></ul></div>
+    <div class="card cyan"><div class="card-title">Microservices Architecture</div><ul><li>Separate Auth Service (Keycloak/custom)</li><li>API Gateway validates JWT first</li><li>Each service = OAuth2 Resource Server</li><li>Asymmetric JWT signing</li><li>Token propagation across service calls</li></ul></div>
+  </div>
+  <div class="grid2">
+    <div class="card green"><div class="card-title">Enterprise SSO Architecture</div><ul><li>Central IdP (Okta, Azure AD)</li><li>SAML or OIDC for login</li><li>All apps trust the same IdP</li><li>One login → access to all internal tools</li><li>Centralized user management</li></ul></div>
+    <div class="card purple"><div class="card-title">Multi-Tenant SaaS</div><ul><li>tenantId embedded in JWT claims</li><li>Shared DB with tenant isolation</li><li>Per-tenant role configurations</li><li>Audit logs scoped by tenant</li><li>Custom AuthenticationProvider per tenant</li></ul></div>
+  </div>
+</div>
+
+<!-- SECTION 9 -->
+<div class="section" id="mistakes">
+  <div class="sec-hdr">
+    <div class="sec-num">9</div>
+    <div><div class="sec-title">Common Mistakes — Know Them for Interviews</div><div class="sec-sub">What goes wrong in real teams</div></div>
+  </div>
+  <div class="card red"><div class="card-title">❌ Disabling CSRF without understanding why</div><p>csrf.disable() is correct for stateless JWT APIs. Wrong for session-based web apps. Know WHEN to disable — be able to explain the reason.</p></div>
+  <div class="card red"><div class="card-title">❌ Storing JWT in localStorage</div><p>JavaScript can read localStorage. XSS attack → script reads token → account takeover. Store in HttpOnly cookie or in-memory.</p></div>
+  <div class="card red"><div class="card-title">❌ Wrong JWT filter position</div><p>addFilterAfter(jwtFilter, AuthorizationFilter) — context is empty when authorization runs. Use addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).</p></div>
+  <div class="card red"><div class="card-title">❌ Using @ControllerAdvice for security exceptions</div><p>Security exceptions happen in filters, before controllers. @ControllerAdvice never sees them. Use AuthenticationEntryPoint + AccessDeniedHandler.</p></div>
+  <div class="card red"><div class="card-title">❌ Hardcoding JWT secret in application.properties</div><p>Gets committed to Git. Bots scan public repos instantly. Use ${JWT_SECRET} and inject from environment.</p></div>
+  <div class="card red"><div class="card-title">❌ Long JWT expiry (days/weeks)</div><p>Stolen token = days of attacker access. Use 15-minute access tokens + refresh tokens.</p></div>
+  <div class="card red"><div class="card-title">❌ Forgetting filterChain.doFilter() in custom filter</div><p>Request dies in your filter. Controller never reached. Always call it — even when validation fails (set response and return, but call it if you want the chain to continue, or don't call it to stop the chain).</p></div>
+  <div class="card red"><div class="card-title">❌ Not clearing SecurityContext on logout (stateful)</div><p>Session invalidated but SecurityContextHolder not cleared. ThreadLocal keeps old auth for the remainder of the request. Use SecurityContextHolder.clearContext() on logout.</p></div>
+</div>
+
+<!-- SECTION 10 -->
+<div class="section" id="debugging">
+  <div class="sec-hdr">
+    <div class="sec-num">10</div>
+    <div><div class="sec-title">Debugging Spring Security</div><div class="sec-sub">What to do when security is doing something unexpected</div></div>
+  </div>
+  <h2>Enable debug logging</h2>
+  <pre><code># application.properties
+logging.level.org.springframework.security=DEBUG
+
+# See filter chain execution per request
+logging.level.org.springframework.security.web.FilterChainProxy=DEBUG</code></pre>
+  <p>Debug logs show: which filters ran, which URL matched, what authentication was found, why access was denied.</p>
+  <h2>Common problems and fixes</h2>
+  <table class="compare">
+    <tr><th>Symptom</th><th>Likely Cause</th><th>Fix</th></tr>
+    <tr><td>401 on all requests despite valid JWT</td><td>JWT filter not populating SecurityContext OR wrong filter order</td><td>Check filter logs, verify addFilterBefore position</td></tr>
+    <tr><td>403 despite correct role</td><td>Role mismatch: ROLE_ADMIN in DB vs hasRole("admin")</td><td>Case-sensitive match: hasRole("ADMIN") → ROLE_ADMIN</td></tr>
+    <tr><td>CORS error in browser</td><td>Spring Security blocks OPTIONS preflight before CORS config runs</td><td>Add .cors(Customizer.withDefaults()) before .csrf in chain</td></tr>
+    <tr><td>Session not persisting</td><td>STATELESS session policy set accidentally</td><td>Check SessionCreationPolicy config</td></tr>
+    <tr><td>@PreAuthorize not working</td><td>@EnableMethodSecurity missing</td><td>Add @EnableMethodSecurity to config class</td></tr>
+    <tr><td>SecurityContext null in @Async</td><td>ThreadLocal doesn't propagate to new threads</td><td>Use DelegatingSecurityContextExecutor</td></tr>
+  </table>
+  <pre><code>// Temporary debugging — print SecurityContext state
+@GetMapping("/debug-auth")
+public ResponseEntity&lt;?&gt; debugAuth() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    return ResponseEntity.ok(Map.of(
+        "principal", auth != null ? auth.getName() : "null",
+        "authenticated", auth != null && auth.isAuthenticated(),
+        "authorities", auth != null ? auth.getAuthorities().toString() : "[]"
+    ));
+    // Remove before production!
+}</code></pre>
+</div>
+
+<!-- SECTION 11 -->
+<div class="section" id="fullarch">
+  <div class="sec-hdr">
+    <div class="sec-num">11</div>
+    <div><div class="sec-title">Complete Architecture — Everything Connected</div><div class="sec-sub">The entire Spring Security universe in one view</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">Full enterprise request lifecycle — from browser to database</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">🌐 Browser → HTTPS → API Gateway</div><div class="step-desc">TLS encrypts everything. Gateway validates JWT signature, rate limits, routes.</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">🔗 Gateway → Microservice (Request + JWT forwarded)</div><div class="step-desc">JWT in Authorization header propagated to target service</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">🔗 DelegatingFilterProxy → FilterChainProxy</div><div class="step-desc">Spring Security filter chain selected for this request URL</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">🔒 SecurityContextHolderFilter</div><div class="step-desc">Loads existing context (stateful) or creates empty one (stateless)</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">🎫 JwtAuthFilter (OncePerRequestFilter)</div><div class="step-desc">Reads Bearer token → validates signature + expiry → loads UserDetails → populates SecurityContext</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">🚨 ExceptionTranslationFilter (armed and waiting)</div><div class="step-desc">Wraps downstream — ready to catch auth/access failures</div></div></div>
+      <div class="flow-step"><div class="step-num">7</div><div class="step-content"><div class="step-label">✅ AuthorizationFilter</div><div class="step-desc">Reads SecurityContext → checks roles/authorities → allow or AccessDeniedException</div></div></div>
+      <div class="flow-step"><div class="step-num">8</div><div class="step-content"><div class="step-label">🎯 @PreAuthorize (Method Security)</div><div class="step-desc">AOP proxy intercepts method call → evaluates SpEL → allow or deny</div></div></div>
+      <div class="flow-step"><div class="step-num">9</div><div class="step-content"><div class="step-label">🏭 Controller → Service → Repository</div><div class="step-desc">Business logic runs. @AuthenticationPrincipal injects current user.</div></div></div>
+      <div class="flow-step"><div class="step-num">10</div><div class="step-content"><div class="step-label">📤 Response + SecurityContext cleanup</div><div class="step-desc">SecurityContextHolder.clearContext(). No ThreadLocal leak. Stateless: nothing saved.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 12 -->
+<div class="section" id="memmap">
+  <div class="sec-hdr">
+    <div class="sec-num">12</div>
+    <div><div class="sec-title">Spring Security Mental Model Map</div><div class="sec-sub">One-line anchors — read before interviews</div></div>
+  </div>
+  <div class="card yellow">
+    <p>🔗 <strong>FilterChain</strong> = the pipeline every request passes through</p>
+    <p>🌉 <strong>DelegatingFilterProxy</strong> = bridge between servlet container and Spring beans</p>
+    <p>🎛️ <strong>FilterChainProxy</strong> = Spring Security's main entry point, selects the right chain</p>
+    <p>🤝 <strong>AuthenticationManager</strong> = coordinator, loops through providers, delegates</p>
+    <p>🔑 <strong>AuthenticationProvider</strong> = the actual validator (DaoAuthenticationProvider = DB-backed)</p>
+    <p>📋 <strong>UserDetailsService</strong> = user loader from any source (DB, LDAP, API)</p>
+    <p>🔒 <strong>PasswordEncoder/BCrypt</strong> = slow, salted, one-way. Never decrypted.</p>
+    <p>📦 <strong>SecurityContext</strong> = box holding current user's Authentication, lives in ThreadLocal</p>
+    <p>👤 <strong>Authentication</strong> = principal + credentials + authorities + isAuthenticated</p>
+    <p>🎫 <strong>JWT</strong> = self-contained identity token. Header.Payload.Signature.</p>
+    <p>🚨 <strong>ExceptionTranslationFilter</strong> = catches auth exceptions → 401, access exceptions → 403</p>
+    <p>🚪 <strong>AuthenticationEntryPoint</strong> = handles 401 (not authenticated)</p>
+    <p>🚫 <strong>AccessDeniedHandler</strong> = handles 403 (authenticated, not authorized)</p>
+    <p>📡 <strong>API Gateway</strong> = single entry point, first line of defense</p>
+    <p>🏦 <strong>Resource Server</strong> = microservice that validates JWTs and serves data</p>
+    <p>🔄 <strong>OAuth2</strong> = the "how to delegate access" protocol</p>
+    <p>🪪 <strong>OIDC</strong> = OAuth2 + identity layer (adds ID token with user info)</p>
+    <p>🔐 <strong>CSRF</strong> = disable for JWT APIs (no auto-cookie), enable for session apps</p>
+    <p>🌐 <strong>CORS</strong> = browser policy, server configures allowed origins</p>
+    <p>🎯 <strong>Zero Trust</strong> = verify every request, trust no network location</p>
+  </div>
+</div>
+
+<!-- SECTION 13 -->
+<div class="section" id="revision">
+  <div class="sec-hdr">
+    <div class="sec-num">13</div>
+    <div><div class="sec-title">10-Minute Rapid Revision Sheet</div><div class="sec-sub">Everything you need before walking into an interview</div></div>
+  </div>
+
+  <div class="cheat">
+    <div class="cheat-title">Authentication Flow</div>
+    <div class="cheat-row"><div class="cheat-key">Entry</div><div class="cheat-val">UsernamePasswordAuthenticationFilter (form) or custom filter (JWT)</div></div>
+    <div class="cheat-row"><div class="cheat-key">Manager</div><div class="cheat-val">ProviderManager → loops through AuthenticationProviders</div></div>
+    <div class="cheat-row"><div class="cheat-key">Provider</div><div class="cheat-val">DaoAuthenticationProvider → UserDetailsService + PasswordEncoder</div></div>
+    <div class="cheat-row"><div class="cheat-key">Success</div><div class="cheat-val">Authentication object stored in SecurityContext (ThreadLocal)</div></div>
+    <div class="cheat-row"><div class="cheat-key">Stateful</div><div class="cheat-val">SecurityContext saved to session → JSESSIONID cookie</div></div>
+    <div class="cheat-row"><div class="cheat-key">Stateless</div><div class="cheat-val">SecurityContext discarded after request → rebuilt from JWT next time</div></div>
+  </div>
+
+  <div class="cheat">
+    <div class="cheat-title">JWT Quick Reference</div>
+    <div class="cheat-row"><div class="cheat-key">Structure</div><div class="cheat-val">Base64(header).Base64(payload).Signature</div></div>
+    <div class="cheat-row"><div class="cheat-key">Key claims</div><div class="cheat-val">sub (user), iss (issuer), exp (expiry), roles/authorities</div></div>
+    <div class="cheat-row"><div class="cheat-key">Filter</div><div class="cheat-val">OncePerRequestFilter → addFilterBefore(jwtFilter, UsernamePasswordAuthFilter)</div></div>
+    <div class="cheat-row"><div class="cheat-key">Revocation</div><div class="cheat-val">Short expiry (15 min) OR Redis blacklist OR refresh rotation</div></div>
+    <div class="cheat-row"><div class="cheat-key">Signing</div><div class="cheat-val">Symmetric: shared secret. Asymmetric: private key signs, public key verifies.</div></div>
+  </div>
+
+  <div class="cheat">
+    <div class="cheat-title">Authorization Quick Reference</div>
+    <div class="cheat-row"><div class="cheat-key">URL-level</div><div class="cheat-val">.authorizeHttpRequests() + .requestMatchers() + .hasRole()/.hasAuthority()</div></div>
+    <div class="cheat-row"><div class="cheat-key">Method-level</div><div class="cheat-val">@EnableMethodSecurity + @PreAuthorize("hasRole('ADMIN')")</div></div>
+    <div class="cheat-row"><div class="cheat-key">hasRole("X")</div><div class="cheat-val">Checks for ROLE_X in authorities (auto-prefix)</div></div>
+    <div class="cheat-row"><div class="cheat-key">hasAuthority("X")</div><div class="cheat-val">Checks exact string X (no prefix)</div></div>
+    <div class="cheat-row"><div class="cheat-key">401 handler</div><div class="cheat-val">AuthenticationEntryPoint (not authenticated)</div></div>
+    <div class="cheat-row"><div class="cheat-key">403 handler</div><div class="cheat-val">AccessDeniedHandler (authenticated, not authorized)</div></div>
+  </div>
+
+  <div class="cheat">
+    <div class="cheat-title">Security Config Template (memorize this)</div>
+  </div>
+  <pre><code>@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http
+        .csrf(csrf -> csrf.disable())                          // safe for JWT
+        .sessionManagement(s -> s
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // no sessions
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/auth/**").permitAll()           // public
+            .requestMatchers("/admin/**").hasRole("ADMIN")     // admin only
+            .anyRequest().authenticated()                      // everything else
+        )
+        .exceptionHandling(ex -> ex
+            .authenticationEntryPoint(customEntryPoint)        // 401
+            .accessDeniedHandler(customAccessDeniedHandler)    // 403
+        )
+        .addFilterBefore(jwtAuthFilter,                        // JWT filter BEFORE
+            UsernamePasswordAuthenticationFilter.class);
+    return http.build();
+}</code></pre>
+
+  <div class="cheat">
+    <div class="cheat-title">Microservices Security Quick Reference</div>
+    <div class="cheat-row"><div class="cheat-key">Gateway role</div><div class="cheat-val">First validation, rate limiting, routing. Not the only defense.</div></div>
+    <div class="cheat-row"><div class="cheat-key">Resource Server</div><div class="cheat-val">oauth2ResourceServer() + jwt() + JWKS endpoint for key rotation</div></div>
+    <div class="cheat-row"><div class="cheat-key">Token prop</div><div class="cheat-val">Feign RequestInterceptor reads Authorization header, forwards it</div></div>
+    <div class="cheat-row"><div class="cheat-key">Service-to-service</div><div class="cheat-val">OAuth2 Client Credentials flow (no user involved)</div></div>
+    <div class="cheat-row"><div class="cheat-key">Zero Trust</div><div class="cheat-val">Every service validates independently. Internal ≠ trusted.</div></div>
+  </div>
+</div>
+
+<!-- QUIZ 50 -->
+<div class="section" id="quiz50">
+  <div class="sec-hdr">
+    <div class="sec-num">Q</div>
+    <div><div class="sec-title">50 Final Revision Quiz Questions</div><div class="sec-sub">Complete Spring Security from Part 0 to Part 9</div></div>
+  </div>
+
+  <details><summary>Q1: What is DelegatingFilterProxy?</summary><div class="inner"><p>✅ Bridge between the servlet container and Spring's ApplicationContext. Lets Spring Security filters be managed as Spring beans while still participating in the servlet filter chain.</p></div></details>
+  <details><summary>Q2: What picks the correct SecurityFilterChain for a request?</summary><div class="inner"><p>✅ <strong>FilterChainProxy</strong> — matches request URL pattern against configured chains, selects the matching one.</p></div></details>
+  <details><summary>Q3: What is the Authentication object's structure?</summary><div class="inner"><p>✅ principal (who), credentials (password/token), authorities (roles), isAuthenticated (boolean flag).</p></div></details>
+  <details><summary>Q4: What does AuthenticationManager actually do?</summary><div class="inner"><p>✅ Delegates to AuthenticationProviders. ProviderManager loops through them, calls supports() then authenticate(). Doesn't validate credentials itself.</p></div></details>
+  <details><summary>Q5: How does DaoAuthenticationProvider verify a password?</summary><div class="inner"><p>✅ Calls PasswordEncoder.matches(rawPassword, storedHash). For BCrypt, this re-hashes with the embedded salt and compares.</p></div></details>
+  <details><summary>Q6: Why is BCrypt preferred for password storage?</summary><div class="inner"><p>✅ Intentionally slow (adaptive cost), auto-generates unique salt, one-way. Resists GPU brute-force attacks. MD5/SHA are too fast.</p></div></details>
+  <details><summary>Q7: What is SecurityContextHolder.getContext().getAuthentication()?</summary><div class="inner"><p>✅ Returns the Authentication object for the current thread (current user). Returns null or anonymous if not authenticated.</p></div></details>
+  <details><summary>Q8: What does OncePerRequestFilter guarantee?</summary><div class="inner"><p>✅ Filter's doFilterInternal() runs exactly once per HTTP request, even with internal forwards/dispatches.</p></div></details>
+  <details><summary>Q9: Where should you add a JWT filter?</summary><div class="inner"><p>✅ addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class) — before the standard auth filter so SecurityContext is set before authorization.</p></div></details>
+  <details><summary>Q10: What does ExceptionTranslationFilter catch?</summary><div class="inner"><p>✅ AuthenticationException (→ 401 via AuthenticationEntryPoint) and AccessDeniedException (→ 403 via AccessDeniedHandler).</p></div></details>
+  <details><summary>Q11: 401 vs 403 — what's the difference?</summary><div class="inner"><p>✅ 401 = not authenticated ("who are you?"). 403 = authenticated but not authorized ("I know you, you just can't do this").</p></div></details>
+  <details><summary>Q12: Why can't @ControllerAdvice catch security exceptions?</summary><div class="inner"><p>✅ Security exceptions occur in filter chain before controllers are reached. @ControllerAdvice only handles controller exceptions.</p></div></details>
+  <details><summary>Q13: What is JWT's structure?</summary><div class="inner"><p>✅ Base64URL(header).Base64URL(payload).Signature — three parts separated by dots.</p></div></details>
+  <details><summary>Q14: What does the JWT signature protect?</summary><div class="inner"><p>✅ Integrity — any change to header or payload invalidates the signature. Prevents token forgery.</p></div></details>
+  <details><summary>Q15: What is SessionCreationPolicy.STATELESS?</summary><div class="inner"><p>✅ Tells Spring Security not to create or use HTTP sessions. SecurityContext is never saved to session.</p></div></details>
+  <details><summary>Q16: When is CSRF safe to disable?</summary><div class="inner"><p>✅ For stateless JWT APIs. JWT is in Authorization header — not auto-sent by browsers like cookies. No CSRF risk without cookies.</p></div></details>
+  <details><summary>Q17: What is CORS enforced by?</summary><div class="inner"><p>✅ Browsers — they block cross-origin AJAX by default. The server configures which origins are allowed. Backend doesn't enforce it — browsers do.</p></div></details>
+  <details><summary>Q18: What does hasRole("ADMIN") actually check?</summary><div class="inner"><p>✅ Checks for "ROLE_ADMIN" in GrantedAuthority list. Spring auto-prepends ROLE_.</p></div></details>
+  <details><summary>Q19: What enables @PreAuthorize?</summary><div class="inner"><p>✅ @EnableMethodSecurity annotation on a @Configuration class.</p></div></details>
+  <details><summary>Q20: How does @PreAuthorize work internally?</summary><div class="inner"><p>✅ AOP proxy around the method. Proxy checks SpEL expression against SecurityContext authorities before allowing method execution.</p></div></details>
+  <details><summary>Q21: What is the difference between OAuth2 and JWT?</summary><div class="inner"><p>✅ OAuth2 = authorization protocol/framework. JWT = token format. OAuth2 can issue JWTs as tokens. They're complementary, not competing.</p></div></details>
+  <details><summary>Q22: What does OIDC add to OAuth2?</summary><div class="inner"><p>✅ Identity layer — adds ID Token (JWT) containing user identity info. OAuth2 handles authorization; OIDC adds authentication.</p></div></details>
+  <details><summary>Q23: What is Authorization Code Flow?</summary><div class="inner"><p>✅ User → Auth Server → authorization code → app exchanges code + secret for tokens. Code is useless without client_secret.</p></div></details>
+  <details><summary>Q24: What is AuthenticationEntryPoint?</summary><div class="inner"><p>✅ Handles unauthenticated access. Sends 401 response (or login redirect for browser apps). Replaces default "redirect to /login" for REST APIs.</p></div></details>
+  <details><summary>Q25: What is AccessDeniedHandler?</summary><div class="inner"><p>✅ Handles authenticated user accessing forbidden resource. Sends 403 response.</p></div></details>
+  <details><summary>Q26: What is refresh token rotation?</summary><div class="inner"><p>✅ Old refresh token invalidated on each use, new one issued. Stolen refresh token detected when real user tries next refresh — both fail, forcing re-login.</p></div></details>
+  <details><summary>Q27: HttpOnly cookie flag prevents what?</summary><div class="inner"><p>✅ JavaScript cannot read the cookie. Protects against XSS-based cookie theft via document.cookie.</p></div></details>
+  <details><summary>Q28: Secure cookie flag does what?</summary><div class="inner"><p>✅ Cookie only transmitted over HTTPS. Prevents interception over plain HTTP.</p></div></details>
+  <details><summary>Q29: SameSite=Strict does what?</summary><div class="inner"><p>✅ Cookie not sent on cross-site requests. Prevents CSRF — browser won't auto-attach cookie for cross-origin form submissions.</p></div></details>
+  <details><summary>Q30: How do you revoke a JWT?</summary><div class="inner"><p>✅ Redis blacklist (store JTI, check on each request) OR short expiry (15 min) OR refresh token rotation (makes old access tokens useless after refresh).</p></div></details>
+  <details><summary>Q31: What is brute-force protection?</summary><div class="inner"><p>✅ Rate limiting login endpoint, progressive delays after failures, account lockout or CAPTCHA after N attempts, MFA.</p></div></details>
+  <details><summary>Q32: What actuator endpoints should never be exposed in production?</summary><div class="inner"><p>✅ /actuator/env (exposes secrets), /actuator/heapdump (memory with passwords), /actuator/beans (internal architecture).</p></div></details>
+  <details><summary>Q33: Why use environment variables for secrets instead of application.properties?</summary><div class="inner"><p>✅ application.properties gets committed to Git. Environment variables are injected at runtime and never in source code.</p></div></details>
+  <details><summary>Q34: Why does session auth fail in microservices?</summary><div class="inner"><p>✅ Each service is separate process with own memory. Service B can't read Service A's in-memory session.</p></div></details>
+  <details><summary>Q35: What is an OAuth2 Resource Server?</summary><div class="inner"><p>✅ A microservice that accepts and validates JWTs. Configured with oauth2ResourceServer() in SecurityFilterChain.</p></div></details>
+  <details><summary>Q36: What is the JWKS endpoint?</summary><div class="inner"><p>✅ Auth Server's public key endpoint (/.well-known/jwks.json). Services fetch public keys here for JWT verification.</p></div></details>
+  <details><summary>Q37: Asymmetric vs symmetric JWT signing?</summary><div class="inner"><p>✅ Symmetric: one shared secret for sign+verify. Asymmetric: private key signs (Auth Server only), public key verifies (services). Asymmetric preferred in microservices.</p></div></details>
+  <details><summary>Q38: What is token propagation?</summary><div class="inner"><p>✅ Forwarding user's original JWT when calling downstream services — preserves identity and audit trail across the call chain.</p></div></details>
+  <details><summary>Q39: Machine-to-machine auth — which OAuth2 flow?</summary><div class="inner"><p>✅ Client Credentials flow — service uses client_id + client_secret to get a service-level token. No user involved.</p></div></details>
+  <details><summary>Q40: What is Zero Trust in microservices?</summary><div class="inner"><p>✅ Every service validates tokens independently, even for internal calls. No implicit trust based on network location.</p></div></details>
+  <details><summary>Q41: Why must microservices validate JWT even after gateway validation?</summary><div class="inner"><p>✅ Defense in depth. Gateway can be misconfigured or bypassed. Service-level validation is the safety net.</p></div></details>
+  <details><summary>Q42: What is Spring Cloud Gateway's programming model?</summary><div class="inner"><p>✅ Reactive (WebFlux) — uses ServerHttpSecurity and SecurityWebFilterChain, not HttpSecurity.</p></div></details>
+  <details><summary>Q43: What breaks if filter order is wrong?</summary><div class="inner"><p>✅ JWT filter after AuthorizationFilter → SecurityContext empty during authorization → every request 401 even with valid token.</p></div></details>
+  <details><summary>Q44: What is addFilterAt() vs addFilterBefore()?</summary><div class="inner"><p>✅ addFilterBefore: runs mine before reference. addFilterAt: runs mine at same position as reference — does NOT remove the original.</p></div></details>
+  <details><summary>Q45: How does SecurityContext work in @Async methods?</summary><div class="inner"><p>✅ ThreadLocal doesn't propagate. Use DelegatingSecurityContextExecutor or MODE_INHERITABLETHREADLOCAL strategy.</p></div></details>
+  <details><summary>Q46: What is credential stuffing?</summary><div class="inner"><p>✅ Using username/password pairs from other breaches on your service. Works due to password reuse. Defense: MFA, rate limiting, breach password checking.</p></div></details>
+  <details><summary>Q47: What does server.error.include-stacktrace=never do?</summary><div class="inner"><p>✅ Prevents stack traces in error responses. Stack traces expose internal architecture — useful intelligence for attackers.</p></div></details>
+  <details><summary>Q48: What is session fixation and how does Spring prevent it?</summary><div class="inner"><p>✅ Attack where attacker predicts session ID before login. Spring invalidates old session ID after login and creates a new one (migrateSession — default).</p></div></details>
+  <details><summary>Q49: What is concurrent session management?</summary><div class="inner"><p>✅ Limiting active sessions per user. maximumSessions(1) — new login expires old session or blocks new login depending on maxSessionsPreventsLogin setting.</p></div></details>
+  <details><summary>Q50: Summarize Spring Security in 5 sentences.</summary><div class="inner"><p>✅ Spring Security is a filter-based security pipeline. Every request passes through filters before reaching controllers. Filters handle authentication (who are you?) and authorization (what can you do?). The SecurityContext stores the current user's identity in ThreadLocal for the duration of the request. In stateless apps, the context is rebuilt from JWT on every request; in stateful apps, it's persisted in the HTTP session.</p></div></details>
+</div>
+
+<div style="text-align:center;padding:50px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p style="font-size:20px;color:var(--yellow);font-weight:700;">🎓 Spring Security Series Complete!</p>
+  <p style="margin-top:12px;">Parts 0–10: Foundations → Auth Flow → Config → JWT → Authorization → Web Attacks → OAuth2 → Internals → Production → Microservices → Interview Mastery</p>
+  <p style="margin-top:8px;font-size:13px;color:var(--green);">You now understand Spring Security from first principles to enterprise architecture. Go ace those interviews. 🚀</p>
+</div>
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll',()=>{const d=document.documentElement,t=d.scrollTop||document.body.scrollTop;document.getElementById('pb').style.width=(t/(d.scrollHeight-d.clientHeight)*100)+'%';});
+  document.querySelectorAll('.section[id]').forEach(s=>{new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.getAttribute('href')==='#'+x.target.id));});},{threshold:.3}).observe(s);});
+</script>
+</body>
+</html>
+

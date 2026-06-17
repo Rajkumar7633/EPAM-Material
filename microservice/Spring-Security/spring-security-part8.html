@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 8 — Production Security Engineering & Real-World Hardening</title>
+<style>
+  :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;--yellow:#e3b341;--accent:#1f6feb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--red);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--red);border-left-color:var(--red);background:rgba(248,81,73,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--red),var(--orange));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:920px;margin:0 auto;padding:40px 40px 80px;}
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:34px;font-weight:800;background:linear-gradient(135deg,var(--red),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:600px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.r{border-color:var(--red);color:var(--red);}.badge.o{border-color:var(--orange);color:var(--orange);}.badge.g{border-color:var(--green);color:var(--green);}.badge.b{border-color:var(--blue);color:var(--blue);}
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}.sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--yellow);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}li{margin-bottom:5px;color:#c9d1d9;}strong{color:var(--text);}
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}.card.green{border-left:4px solid var(--green);}.card.red{border-left:4px solid var(--red);}.card.orange{border-left:4px solid var(--orange);}.card.purple{border-left:4px solid var(--purple);}.card.yellow{border-left:4px solid var(--yellow);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+  .ibox{background:linear-gradient(135deg,rgba(63,185,80,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(188,140,255,.04),rgba(88,166,255,.04));border:1px solid var(--purple);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .analogy .lbl{color:var(--purple);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:7px;}
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .flow{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;margin:15px 0;}
+  .flow-title{color:var(--text2);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+  .flow-steps{display:flex;flex-direction:column;gap:0;}
+  .flow-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;}
+  .flow-step:not(:last-child){border-bottom:1px solid var(--border);}
+  .step-num{background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px;}
+  .step-num.red{background:var(--red);}
+  .step-content{flex:1;}
+  .step-label{font-weight:600;color:var(--text);font-size:14px;}
+  .step-desc{color:var(--text2);font-size:13px;margin-top:2px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+  @media(max-width:768px){.grid2{grid-template-columns:1fr;}.sidebar{display:none;}.main{padding:20px;}}
+  .compare{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  .compare th{background:var(--bg3);color:var(--text2);padding:10px 14px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);}
+  .compare td{padding:10px 14px;border-bottom:1px solid var(--border);color:#c9d1d9;}
+  .compare tr:last-child td{border-bottom:none;}
+  details{margin:10px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  summary{padding:12px 15px;cursor:pointer;font-weight:600;background:var(--bg2);color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  summary::after{content:'▼';font-size:12px;color:var(--text2);}
+  details[open] summary::after{content:'▲';}
+  details .inner{padding:15px;background:var(--bg);border-top:1px solid var(--border);}
+  .attack-box{background:rgba(248,81,73,.05);border:1px solid rgba(248,81,73,.3);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .attack-box .lbl{color:var(--red);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .defense-box{background:rgba(63,185,80,.05);border:1px solid rgba(63,185,80,.3);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .defense-box .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+</style>
+</head>
+<body>
+<div id="pb" class="pb"></div>
+<div class="layout">
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Part 8</div>
+    <div class="sb-title">Production Security & Hardening</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#why-prod" class="nav-item">1. Why Prod Security Differs</a>
+  <a href="#https" class="nav-item">2. HTTPS & TLS</a>
+  <a href="#passwords" class="nav-item">3. Password Security</a>
+  <a href="#bruteforce" class="nav-item">4. Brute-Force Protection</a>
+  <a href="#ratelimit" class="nav-item">5. Rate Limiting</a>
+  <a href="#cookies" class="nav-item">6. Secure Cookies</a>
+  <a href="#revocation" class="nav-item">7. Token Revocation</a>
+  <a href="#secrets" class="nav-item">8. Secret Management</a>
+  <a href="#config" class="nav-item">9. Config Security</a>
+  <a href="#hardening" class="nav-item">10. API Hardening</a>
+  <a href="#logging" class="nav-item">11. Logging & Monitoring</a>
+  <a href="#zerotrust" class="nav-item">12. Zero Trust</a>
+  <a href="#bigarch" class="nav-item">13. Full Architecture</a>
+  <a href="#failures" class="nav-item">14. Real-World Failures</a>
+  <a href="#interview" class="nav-item">Interview Questions</a>
+  <a href="#quiz" class="nav-item">Quiz</a>
+  <a href="#memory" class="nav-item">Never Forget</a>
+</nav>
+
+<main class="main">
+<div class="hero">
+  <h1>Spring Security Part 8</h1>
+  <p class="sub">Production Security Engineering — because "it works on localhost" is not a security strategy</p>
+  <div class="badges">
+    <span class="badge r">HTTPS & TLS</span>
+    <span class="badge o">Brute-Force Prevention</span>
+    <span class="badge g">Rate Limiting</span>
+    <span class="badge b">Token Revocation</span>
+    <span class="badge r">Secret Management</span>
+    <span class="badge o">API Hardening</span>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<div class="section" id="why-prod">
+  <div class="sec-hdr">
+    <div class="sec-num">1</div>
+    <div><div class="sec-title">Why Production Security Is Different</div><div class="sec-sub">Localhost has no attackers. The internet has millions.</div></div>
+  </div>
+  <p>When your app is local, you're the only user. In production, automated bots scan your API within minutes of deployment. They try default passwords, enumerate endpoints, and probe for vulnerabilities 24/7.</p>
+  <div class="attack-box">
+    <div class="lbl">⚔️ What attackers do in the first 24 hours</div>
+    <ul>
+      <li><strong>Credential stuffing:</strong> Try username/password combos from leaked databases (billions exist)</li>
+      <li><strong>Brute-force login:</strong> Try common passwords automatically at high speed</li>
+      <li><strong>Endpoint enumeration:</strong> Scan /admin, /actuator, /swagger, /api/v1/users</li>
+      <li><strong>Token sniffing:</strong> Intercept traffic if you're not using HTTPS</li>
+      <li><strong>Secret scanning:</strong> GitHub bots look for committed API keys and JWTs</li>
+    </ul>
+  </div>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div><strong>Hard truth:</strong> Authentication (login/JWT) prevents <em>unauthorized access</em>. Production hardening prevents <em>attacks on the authentication system itself</em>. You need both.</div></div>
+  <div class="grid2">
+    <div class="card red"><div class="card-title">Authentication alone protects</div><ul><li>Logged-in vs not logged-in</li><li>Role-based access</li><li>Token validity</li></ul></div>
+    <div class="card orange"><div class="card-title">Production hardening adds</div><ul><li>Brute-force resistance</li><li>Traffic rate control</li><li>Secret protection</li><li>Encrypted transit</li><li>Anomaly detection</li></ul></div>
+  </div>
+</div>
+
+<!-- SECTION 2 -->
+<div class="section" id="https">
+  <div class="sec-hdr">
+    <div class="sec-num">2</div>
+    <div><div class="sec-title">HTTPS & TLS</div><div class="sec-sub">Without HTTPS, every password and token you send is readable in plain text</div></div>
+  </div>
+  <p>HTTP sends data as plain text. Anyone on the same network (coffee shop WiFi, ISP, malicious router) can read your passwords, tokens, and session cookies. HTTPS encrypts this data using TLS.</p>
+  <div class="flow">
+    <div class="flow-title">What changes with HTTPS</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">TLS Handshake</div><div class="step-desc">Browser and server agree on encryption algorithm, exchange certificates</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">Session key generated</div><div class="step-desc">A unique key for this connection only — attacker can't reuse it even if intercepted</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">All data encrypted</div><div class="step-desc">Passwords, tokens, headers, body — all encrypted in transit</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">Certificate verification</div><div class="step-desc">Browser confirms server identity — prevents man-in-the-middle attacks</div></div></div>
+    </div>
+  </div>
+  <h2>Force HTTPS in Spring Boot</h2>
+  <pre><code># application.properties
+server.ssl.key-store=classpath:keystore.p12
+server.ssl.key-store-password=${SSL_KEYSTORE_PASSWORD}
+server.ssl.key-store-type=PKCS12
+server.port=8443
+
+# Redirect HTTP to HTTPS
+server.ssl.enabled=true</code></pre>
+  <pre><code>// Force HTTPS redirect in SecurityConfig
+http.requiresChannel(channel ->
+    channel.anyRequest().requiresSecure() // redirects HTTP to HTTPS
+);</code></pre>
+  <div class="alert danger"><div class="alert-icon">🔴</div><div><strong>Never send JWT tokens or passwords over HTTP.</strong> They travel as plain text. An attacker on the same network reads them instantly — no hacking skills needed, just Wireshark.</div></div>
+</div>
+
+<!-- SECTION 3 -->
+<div class="section" id="passwords">
+  <div class="sec-hdr">
+    <div class="sec-num">3</div>
+    <div><div class="sec-title">Password Security & Hashing</div><div class="sec-sub">If your database leaks, hashed passwords should be useless to attackers</div></div>
+  </div>
+  <p>Databases get breached. It happens to large companies regularly. When it does, if you stored plain text passwords — every user's account is instantly compromised. Proper hashing makes leaked passwords useless.</p>
+  <div class="grid2">
+    <div class="card red"><div class="card-title">❌ Plain text storage</div><p>Attacker gets DB dump → reads every password → done. All accounts compromised instantly.</p></div>
+    <div class="card red"><div class="card-title">❌ MD5/SHA1 hashing</div><p>These are fast hashes. Attacker precomputes "rainbow tables" — billions of hash→password mappings. Cracked in seconds.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card green"><div class="card-title">✅ BCrypt hashing</div><p>Intentionally slow. Each attempt takes ~100ms. Salt is auto-generated. Same password produces different hash each time.</p></div>
+    <div class="card green"><div class="card-title">✅ Argon2 (modern alternative)</div><p>Memory-hard algorithm. Even slower for attackers with GPUs. Industry preference in 2024+.</p></div>
+  </div>
+  <h2>How BCrypt works</h2>
+  <p>BCrypt automatically generates a unique salt per password and embeds it in the hash. The "cost factor" controls how slow it is — the default (10) means 2^10 = 1024 iterations.</p>
+  <pre><code>@Bean
+public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder(12); // cost factor 12 = slower = harder to brute-force
+}
+
+// Encoding a password
+String hashed = encoder.encode("userPassword123");
+// $2a$12$X9V5... (different every time — that's the salt)
+
+// Verification
+boolean matches = encoder.matches("userPassword123", storedHash); // true</code></pre>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>Why can't BCrypt be reversed?</strong> Hashing is one-way by design. During login, you hash the submitted password and <em>compare hashes</em> — you never "decrypt" the stored hash. There's nothing to decrypt.</div></div>
+  <div class="analogy">
+    <div class="lbl">🎯 Interview Tip</div>
+    <p>"Why BCrypt over MD5?" — BCrypt is <strong>intentionally slow</strong> (adaptive cost), auto-salts, and resists GPU-accelerated attacks. MD5 is fast and has no salt — completely broken for password storage.</p>
+  </div>
+</div>
+
+<!-- SECTION 4 -->
+<div class="section" id="bruteforce">
+  <div class="sec-hdr">
+    <div class="sec-num">4</div>
+    <div><div class="sec-title">Brute-Force Protection</div><div class="sec-sub">An attacker with time and automation will eventually guess any weak password</div></div>
+  </div>
+  <div class="attack-box">
+    <div class="lbl">⚔️ Attack Types</div>
+    <p><strong>Brute-force:</strong> Try every possible password combination — "aaa", "aab", "aac"... automatically</p>
+    <p><strong>Dictionary attack:</strong> Try common words and passwords from leaked lists</p>
+    <p><strong>Credential stuffing:</strong> Take username/password pairs from one breach, try them on other sites (reused passwords)</p>
+    <p><strong>Password spraying:</strong> Try one common password (e.g., "Password123!") against thousands of accounts to avoid lockouts</p>
+  </div>
+  <div class="defense-box">
+    <div class="lbl">🛡️ Defenses</div>
+    <p><strong>Account lockout:</strong> Lock account after N failed attempts</p>
+    <p><strong>Progressive delays:</strong> Add delay per failed attempt (1s, 2s, 4s, 8s...)</p>
+    <p><strong>IP-based throttling:</strong> Block IP after too many failures</p>
+    <p><strong>CAPTCHA:</strong> Challenge after 3-5 failures</p>
+    <p><strong>MFA:</strong> Even if password is guessed, attacker needs the second factor</p>
+  </div>
+  <h2>Spring Boot implementation with Bucket4j</h2>
+  <pre><code>// Track failed login attempts per user
+@Service
+public class LoginAttemptService {
+
+    private final Map&lt;String, Integer&gt; attemptsCache = new ConcurrentHashMap&lt;&gt;();
+    private static final int MAX_ATTEMPTS = 5;
+
+    public void loginFailed(String username) {
+        int attempts = attemptsCache.getOrDefault(username, 0);
+        attemptsCache.put(username, attempts + 1);
+    }
+
+    public void loginSucceeded(String username) {
+        attemptsCache.remove(username); // reset on success
+    }
+
+    public boolean isBlocked(String username) {
+        return attemptsCache.getOrDefault(username, 0) >= MAX_ATTEMPTS;
+    }
+}
+
+// In AuthenticationProvider or service layer:
+if (loginAttemptService.isBlocked(username)) {
+    throw new LockedException("Account temporarily locked. Try again later.");
+}</code></pre>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div><strong>Careful with lockout:</strong> Attackers can intentionally lock out your real users by spamming failed attempts. Use progressive delays or CAPTCHA instead of hard lockouts for public-facing apps.</div></div>
+</div>
+
+<!-- SECTION 5 -->
+<div class="section" id="ratelimit">
+  <div class="sec-hdr">
+    <div class="sec-num">5</div>
+    <div><div class="sec-title">Rate Limiting</div><div class="sec-sub">Control how fast clients can hit your APIs</div></div>
+  </div>
+  <p>Without rate limiting, a single attacker (or misbehaving client) can send millions of requests per second — crashing your service, or running up your cloud bill. Rate limiting caps requests per time window.</p>
+  <div class="grid2">
+    <div class="card blue"><div class="card-title">Token Bucket (most common)</div><p>Each client gets a "bucket" with N tokens. Each request consumes 1 token. Tokens refill at a fixed rate. Empty bucket = request rejected.</p></div>
+    <div class="card blue"><div class="card-title">Fixed Window</div><p>Allow N requests per fixed time window (e.g., 100 req/minute). Simple but has burst problem at window boundary.</p></div>
+  </div>
+  <h2>Using Bucket4j in Spring Boot</h2>
+  <pre><code>// pom.xml
+&lt;dependency&gt;
+    &lt;groupId&gt;com.github.vladimir-bukhtoyarov&lt;/groupId&gt;
+    &lt;artifactId&gt;bucket4j-core&lt;/artifactId&gt;
+    &lt;version&gt;8.1.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+  <pre><code>@Component
+public class RateLimitFilter extends OncePerRequestFilter {
+
+    private final Map&lt;String, Bucket&gt; buckets = new ConcurrentHashMap&lt;&gt;();
+
+    private Bucket getBucketForIp(String ip) {
+        return buckets.computeIfAbsent(ip, k ->
+            Bucket.builder()
+                .addLimit(Bandwidth.classic(20, Refill.greedy(20, Duration.ofMinutes(1))))
+                // 20 requests per minute per IP
+                .build()
+        );
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest req,
+                                    HttpServletResponse res,
+                                    FilterChain chain) throws ServletException, IOException {
+        String ip = req.getRemoteAddr();
+        Bucket bucket = getBucketForIp(ip);
+
+        if (bucket.tryConsume(1)) {
+            chain.doFilter(req, res);
+        } else {
+            res.setStatus(429); // Too Many Requests
+            res.getWriter().write("{\"error\": \"Rate limit exceeded. Try again later.\"}");
+        }
+    }
+}</code></pre>
+  <div class="alert info"><div class="alert-icon">💡</div><div>In production with multiple instances, use Redis-backed rate limiting (Bucket4j + Redis) so limits apply across all instances, not just per-pod.</div></div>
+</div>
+
+<!-- SECTION 6 -->
+<div class="section" id="cookies">
+  <div class="sec-hdr">
+    <div class="sec-num">6</div>
+    <div><div class="sec-title">Secure Cookie Design</div><div class="sec-sub">Cookies are powerful — and dangerous if misconfigured</div></div>
+  </div>
+  <p>Session cookies store authentication state in the browser. Three attributes make or break their security:</p>
+  <table class="compare">
+    <tr><th>Attribute</th><th>What it does</th><th>Without it</th></tr>
+    <tr><td><strong>HttpOnly</strong></td><td>JavaScript cannot read the cookie</td><td>XSS attack steals cookie via document.cookie</td></tr>
+    <tr><td><strong>Secure</strong></td><td>Cookie only sent over HTTPS</td><td>Cookie sent over HTTP — readable in plain text</td></tr>
+    <tr><td><strong>SameSite=Strict</strong></td><td>Cookie not sent on cross-site requests</td><td>CSRF attacks possible — browser auto-sends cookie</td></tr>
+  </table>
+  <pre><code># application.properties — secure session cookie config
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.secure=true
+server.servlet.session.cookie.same-site=strict</code></pre>
+  <pre><code>// Or programmatically in SecurityConfig
+http.sessionManagement(s -> s
+    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+).csrf(csrf -> csrf
+    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+    // Note: HttpOnly=false for CSRF cookie so JS can read the CSRF token
+    // but HttpOnly=true for session cookie so JS can't steal the session
+);</code></pre>
+  <div class="analogy">
+    <div class="lbl">🎯 Interview Tip</div>
+    <p>"Why use HttpOnly cookies?" — Prevents JavaScript from accessing the cookie. Even if an attacker injects JS via XSS, they can't steal the session cookie. Without HttpOnly, <code>document.cookie</code> reveals everything.</p>
+  </div>
+</div>
+
+<!-- SECTION 7 -->
+<div class="section" id="revocation">
+  <div class="sec-hdr">
+    <div class="sec-num">7</div>
+    <div><div class="sec-title">Token Revocation & Logout</div><div class="sec-sub">The JWT problem: once issued, how do you invalidate it?</div></div>
+  </div>
+  <p>JWTs are stateless — the server doesn't store them. When a user logs out, you can delete the token from the client... but if the token was stolen, the attacker still has a valid token until it expires. This is the revocation problem.</p>
+  <div class="grid2">
+    <div class="card red"><div class="card-title">❌ Problem with JWT logout</div><p>Delete token from localStorage → user logged out on their browser. But the stolen token still works until expiry. No way to invalidate server-side by default.</p></div>
+    <div class="card green"><div class="card-title">✅ Solutions</div><ul><li>Short token expiry (15 min)</li><li>Refresh token rotation</li><li>Token blacklist (Redis)</li><li>Token family tracking</li></ul></div>
+  </div>
+  <h2>Strategy 1: Short-lived access tokens + refresh rotation</h2>
+  <pre><code>// Access Token: expires in 15 minutes
+String accessToken = jwtService.generateToken(user, 15 * 60); // 15 min
+
+// Refresh Token: expires in 7 days, stored in DB
+String refreshToken = refreshTokenService.createRefreshToken(userId);
+// Store: userId, token, expiresAt in refresh_tokens collection</code></pre>
+  <pre><code>// On refresh endpoint:
+@PostMapping("/auth/refresh")
+public ResponseEntity&lt;?&gt; refresh(@RequestBody RefreshRequest req) {
+    RefreshToken stored = refreshTokenService.findByToken(req.getRefreshToken())
+        .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+
+    if (stored.isExpired()) {
+        refreshTokenService.deleteByUserId(stored.getUserId()); // revoke all
+        throw new RuntimeException("Refresh token expired. Please login again.");
+    }
+
+    // Rotation: delete old token, issue new one
+    refreshTokenService.delete(stored);
+    String newRefreshToken = refreshTokenService.createRefreshToken(stored.getUserId());
+    String newAccessToken = jwtService.generateToken(...);
+
+    return ResponseEntity.ok(new AuthResponse(newAccessToken, newRefreshToken));
+}</code></pre>
+  <h2>Strategy 2: Token blacklist (Redis)</h2>
+  <pre><code>// On logout: add token to Redis blacklist until expiry
+@PostMapping("/auth/logout")
+public ResponseEntity&lt;?&gt; logout(@RequestHeader("Authorization") String authHeader) {
+    String token = authHeader.substring(7);
+    long expiryMs = jwtService.getExpirationMs(token); // remaining time
+    redisTemplate.opsForValue().set("blacklist:" + token, "true",
+        Duration.ofMillis(expiryMs));
+    return ResponseEntity.ok("Logged out");
+}
+
+// In JWT filter — check blacklist before accepting token
+if (redisTemplate.hasKey("blacklist:" + token)) {
+    // reject — token is revoked
+}</code></pre>
+  <div class="alert info"><div class="alert-icon">💡</div><div><strong>Tradeoff:</strong> Blacklist = fast lookup but requires Redis (stateful). Short expiry = no infrastructure but attacker has 15 minutes with stolen token. Production systems often use both.</div></div>
+</div>
+
+<!-- SECTION 8 -->
+<div class="section" id="secrets">
+  <div class="sec-hdr">
+    <div class="sec-num">8</div>
+    <div><div class="sec-title">Secret Management</div><div class="sec-sub">Hardcoded secrets are not secrets — they're future data breaches</div></div>
+  </div>
+  <div class="attack-box">
+    <div class="lbl">⚔️ How secrets get leaked</div>
+    <ul>
+      <li>Committed to Git: <code>git commit -m "fix" application.properties</code> (JWT secret, DB password included)</li>
+      <li>Printed in logs: <code>log.info("Using key: " + jwtSecret)</code></li>
+      <li>Hardcoded in code: <code>private String secret = "mySecret123"</code></li>
+      <li>Exposed via actuator: <code>/actuator/env</code> reveals all properties</li>
+    </ul>
+  </div>
+  <div class="defense-box">
+    <div class="lbl">🛡️ Proper Secret Management</div>
+    <ul>
+      <li><strong>Environment variables:</strong> Never in code, inject at runtime</li>
+      <li><strong>AWS Secrets Manager / Azure Key Vault:</strong> Fetch secrets at startup</li>
+      <li><strong>Kubernetes Secrets:</strong> Mounted as env vars or files</li>
+      <li><strong>HashiCorp Vault:</strong> Dynamic secrets with auto-rotation</li>
+      <li><strong>.gitignore:</strong> application-prod.properties never committed</li>
+    </ul>
+  </div>
+  <pre><code># ❌ NEVER do this
+jwt.secret=myHardcodedSecretKey123
+db.password=admin123
+
+# ✅ DO this — read from environment
+jwt.secret=${JWT_SECRET}
+spring.datasource.password=${DB_PASSWORD}</code></pre>
+  <pre><code># .gitignore — always exclude production configs
+application-prod.properties
+application-local.properties
+*.env
+secrets/</code></pre>
+  <div class="alert danger"><div class="alert-icon">🔴</div><div>GitHub has automated bots that scan every public commit for API keys, AWS secrets, and JWT secrets within seconds of a push. If you commit a secret, consider it compromised even if you delete it in the next commit — Git history is permanent.</div></div>
+</div>
+
+<!-- SECTION 9 -->
+<div class="section" id="config">
+  <div class="sec-hdr">
+    <div class="sec-num">9</div>
+    <div><div class="sec-title">Environment Variables & Config Security</div><div class="sec-sub">Separate configs per environment — production must be locked down</div></div>
+  </div>
+  <p>Spring Boot supports profiles: <code>dev</code>, <code>test</code>, <code>prod</code>. Each should have different configuration — especially around security. Never run production with dev-friendly settings.</p>
+  <pre><code># application.properties (common base)
+spring.application.name=my-api
+
+# application-dev.properties (dev only — loose)
+logging.level.root=DEBUG
+spring.security.debug=true
+# embedded H2, embedded MongoDB OK here
+
+# application-prod.properties (prod only — strict)
+logging.level.root=WARN
+logging.level.org.springframework.security=WARN
+spring.jpa.show-sql=false
+server.error.include-stacktrace=never  # NEVER expose stack traces in prod
+server.error.include-message=never</code></pre>
+  <pre><code># Disable dangerous actuator endpoints in production
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=never
+# NEVER expose: /actuator/env, /actuator/beans, /actuator/heapdump in prod</code></pre>
+  <div class="alert warn"><div class="alert-icon">⚠️</div><div><strong>/actuator/env</strong> exposes all your environment variables including secrets. <strong>/actuator/heapdump</strong> dumps JVM heap — attackers extract passwords from memory. Always whitelist only what you need.</div></div>
+</div>
+
+<!-- SECTION 10 -->
+<div class="section" id="hardening">
+  <div class="sec-hdr">
+    <div class="sec-num">10</div>
+    <div><div class="sec-title">API Security Hardening</div><div class="sec-sub">Layers of defense at the API level</div></div>
+  </div>
+  <h2>Security Headers</h2>
+  <p>HTTP response headers tell browsers how to behave. Spring Security adds many by default, but you should know what they do.</p>
+  <table class="compare">
+    <tr><th>Header</th><th>Purpose</th></tr>
+    <tr><td><code>X-Content-Type-Options: nosniff</code></td><td>Prevents MIME type sniffing — browser respects declared content type</td></tr>
+    <tr><td><code>X-Frame-Options: DENY</code></td><td>Prevents clickjacking — page can't be loaded in iframe</td></tr>
+    <tr><td><code>Strict-Transport-Security</code></td><td>Forces HTTPS — browser never uses HTTP for this domain</td></tr>
+    <tr><td><code>Content-Security-Policy</code></td><td>Controls which scripts/resources can load — prevents XSS</td></tr>
+  </table>
+  <pre><code>// Spring Security adds X-Content-Type-Options, X-Frame-Options by default
+// Add custom headers:
+http.headers(headers -> headers
+    .frameOptions(frame -> frame.deny())
+    .contentSecurityPolicy(csp ->
+        csp.policyDirectives("default-src 'self'; script-src 'self'"))
+    .httpStrictTransportSecurity(hsts -> hsts
+        .maxAgeInSeconds(31536000) // 1 year
+        .includeSubDomains(true))
+);</code></pre>
+  <h2>Input Validation & Request Size Limits</h2>
+  <pre><code># Limit request body size — prevent large payload attacks
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=15MB
+
+# For JSON APIs — limit payload size
+server.tomcat.max-http-form-post-size=2MB</code></pre>
+  <pre><code>// Always validate inputs — never trust client data
+@PostMapping("/users")
+public ResponseEntity&lt;?&gt; createUser(@Valid @RequestBody CreateUserRequest req) {
+    // @Valid triggers Bean Validation
+}
+
+// DTO with validation
+public class CreateUserRequest {
+    @NotBlank @Size(min = 3, max = 50)
+    private String username;
+
+    @Email @NotBlank
+    private String email;
+
+    @NotBlank @Size(min = 8, max = 100)
+    private String password;
+}</code></pre>
+</div>
+
+<!-- SECTION 11 -->
+<div class="section" id="logging">
+  <div class="sec-hdr">
+    <div class="sec-num">11</div>
+    <div><div class="sec-title">Security Logging & Monitoring</div><div class="sec-sub">If you don't log it, you can't detect an attack</div></div>
+  </div>
+  <p>Security monitoring means knowing when something suspicious happens — login spikes, repeated failures, access from new locations, after-hours admin activity.</p>
+  <div class="grid2">
+    <div class="card orange"><div class="card-title">What to log</div><ul><li>Failed login attempts (username, IP, timestamp)</li><li>Successful logins (IP, device, time)</li><li>Access to sensitive endpoints</li><li>Permission denied events</li><li>Password changes, account lockouts</li></ul></div>
+    <div class="card red"><div class="card-title">What NOT to log</div><ul><li>Passwords (even hashed)</li><li>JWT tokens (full value)</li><li>Credit card numbers</li><li>PII in plain text</li><li>Authorization headers</li></ul></div>
+  </div>
+  <pre><code>// Example: Audit log for failed logins
+@Component
+public class SecurityAuditListener implements ApplicationListener&lt;AbstractAuthenticationFailureEvent&gt; {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityAuditListener.class);
+
+    @Override
+    public void onApplicationEvent(AbstractAuthenticationFailureEvent event) {
+        String username = event.getAuthentication().getName();
+        log.warn("SECURITY: Failed login for user={} at={} reason={}",
+            username,
+            LocalDateTime.now(),
+            event.getException().getMessage()
+            // DO NOT log the password
+        );
+    }
+}</code></pre>
+  <div class="alert tip"><div class="alert-icon">💜</div><div><strong>Structured logging:</strong> Log in JSON format to feed into tools like ELK Stack (Elasticsearch, Logstash, Kibana) or Datadog. Set alerts for: 10+ failed logins from same IP in 1 minute, after-hours admin access, new-country logins.</div></div>
+</div>
+
+<!-- SECTION 12 -->
+<div class="section" id="zerotrust">
+  <div class="sec-hdr">
+    <div class="sec-num">12</div>
+    <div><div class="sec-title">Zero Trust Architecture</div><div class="sec-sub">Never trust, always verify — even internal services</div></div>
+  </div>
+  <p>Traditional security: everything inside the corporate network is trusted. Zero Trust: trust nothing by default, verify everything regardless of source.</p>
+  <div class="analogy">
+    <div class="lbl">🏢 Analogy</div>
+    <p>Old model: "You got past the front door, you can go anywhere." Zero Trust: "You need a different badge for every room, even if you're an employee."</p>
+  </div>
+  <div class="grid2">
+    <div class="card red"><div class="card-title">Traditional (perimeter) security</div><ul><li>Trust internal network</li><li>One login = access to everything</li><li>Lateral movement possible after breach</li></ul></div>
+    <div class="card green"><div class="card-title">Zero Trust principles</div><ul><li>Authenticate every request, every service</li><li>Least privilege access always</li><li>Assume breach — isolate impact radius</li><li>Service-to-service JWT/mTLS</li></ul></div>
+  </div>
+  <p>In microservices: each service validates the JWT from the API gateway. Service A doesn't blindly trust Service B because they're on the same network. Both verify tokens.</p>
+</div>
+
+<!-- SECTION 13 -->
+<div class="section" id="bigarch">
+  <div class="sec-hdr">
+    <div class="sec-num">13</div>
+    <div><div class="sec-title">Complete Production Security Architecture</div><div class="sec-sub">All layers working together</div></div>
+  </div>
+  <div class="flow">
+    <div class="flow-title">End-to-End Production Request Lifecycle</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="step-num">1</div><div class="step-content"><div class="step-label">HTTPS/TLS encryption</div><div class="step-desc">All traffic encrypted in transit — no plain text passwords or tokens on the wire</div></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-content"><div class="step-label">API Gateway / Rate Limiter</div><div class="step-desc">Check request rate per IP/user. Block if exceeded (429 Too Many Requests)</div></div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-content"><div class="step-label">WAF (Web Application Firewall)</div><div class="step-desc">Block known attack patterns: SQL injection signatures, XSS payloads, scanner fingerprints</div></div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-content"><div class="step-label">JWT Validation (Filter Chain)</div><div class="step-desc">Validate token signature, expiry, check revocation blacklist</div></div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-content"><div class="step-label">Brute-force check</div><div class="step-desc">For login endpoints: check failed attempt count per user/IP before processing</div></div></div>
+      <div class="flow-step"><div class="step-num">6</div><div class="step-content"><div class="step-label">Authorization check</div><div class="step-desc">Verify user has required role/authority for the requested endpoint</div></div></div>
+      <div class="flow-step"><div class="step-num">7</div><div class="step-content"><div class="step-label">Input validation</div><div class="step-desc">Validate request body with @Valid — reject invalid payloads before processing</div></div></div>
+      <div class="flow-step"><div class="step-num">8</div><div class="step-content"><div class="step-label">Business logic + audit logging</div><div class="step-desc">Process request, log security-relevant events (not sensitive data)</div></div></div>
+      <div class="flow-step"><div class="step-num">9</div><div class="step-content"><div class="step-label">Security headers on response</div><div class="step-desc">HSTS, X-Frame-Options, CSP — browser enforces on next request</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 14 -->
+<div class="section" id="failures">
+  <div class="sec-hdr">
+    <div class="sec-num">14</div>
+    <div><div class="sec-title">Real-World Security Failures</div><div class="sec-sub">Learn from what went wrong — these are real patterns</div></div>
+  </div>
+  <div class="card red"><div class="card-title">💀 Leaked JWT Secret in Git</div><p>Developer commits <code>application.properties</code> with <code>jwt.secret=abc123</code>. GitHub bot detects it in seconds. Attacker generates tokens for any user, including admin. Entire API compromised. Fix: rotate secret immediately, invalidate all existing tokens, use environment variables.</p></div>
+  <div class="card red"><div class="card-title">💀 No Rate Limiting on Login</div><p>Attacker runs credential stuffing with 10 million username/password combos. No rate limit = 10 million requests hit your DB and auth service. Service crashes AND attacker finds valid credentials. Fix: rate limit login to 5 attempts per minute per IP.</p></div>
+  <div class="card red"><div class="card-title">💀 Stack Trace Exposed in Production</div><p><code>server.error.include-stacktrace=always</code> in prod. API error returns full stack trace showing class names, library versions, internal paths. Attacker maps your entire stack and targets known CVEs. Fix: <code>server.error.include-stacktrace=never</code> in production.</p></div>
+  <div class="card red"><div class="card-title">💀 MD5 Hashed Passwords in DB</div><p>Database breached. Attacker uses precomputed rainbow tables — 8-character MD5 passwords cracked in under 1 second. All accounts compromised. Fix: BCrypt with cost factor 10+. If already MD5, force password reset for all users.</p></div>
+  <div class="card red"><div class="card-title">💀 /actuator/heapdump Exposed</div><p>Spring Boot Actuator enabled with all endpoints public. Attacker downloads heap dump — extracts JWT secrets, DB passwords, and session tokens from JVM memory. Fix: expose only <code>health</code> and <code>info</code> actuator endpoints, behind authentication.</p></div>
+  <div class="card red"><div class="card-title">💀 Cookies Without HttpOnly</div><p>Session cookie stored without HttpOnly flag. XSS vulnerability on any page = attacker injects <code>document.cookie</code> script = steals session token = account takeover. Fix: always HttpOnly + Secure + SameSite on auth cookies.</p></div>
+</div>
+
+<!-- INTERVIEW QUESTIONS -->
+<div class="section" id="interview">
+  <div class="sec-hdr">
+    <div class="sec-num">★</div>
+    <div><div class="sec-title">Top 10 Interview Questions</div><div class="sec-sub">Production security — what senior engineers actually ask</div></div>
+  </div>
+
+  <details>
+    <summary>Q1: Why use BCrypt over MD5 or SHA-256 for passwords?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> BCrypt is intentionally slow (adaptive cost) and auto-generates a unique salt. MD5/SHA-256 are fast — good for file checksums, terrible for passwords because attackers can compute billions of MD5 hashes per second using GPUs.</p>
+      <p><strong>Key points:</strong> BCrypt's cost factor is configurable (increases work as hardware improves). Salt prevents rainbow table attacks — same password produces different hash every time.</p>
+      <p><strong>Common wrong answer:</strong> "SHA-256 is secure for passwords." — It's secure as a hash function, but it's too fast for password storage. Speed is the enemy here.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q2: How do you revoke a JWT token before it expires?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> JWTs are stateless so there's no built-in revocation. Options:</p>
+      <ul>
+        <li><strong>Token blacklist (Redis):</strong> Store token ID in Redis on logout, check blacklist in JWT filter. Fast lookup, requires Redis.</li>
+        <li><strong>Short expiry + refresh rotation:</strong> Access token expires in 15 min. Logout deletes refresh token from DB — attacker's token expires soon.</li>
+        <li><strong>Token family tracking:</strong> Track refresh token lineage. If old refresh token is used, invalidate entire family (detect token theft).</li>
+      </ul>
+      <p><strong>Common wrong answer:</strong> "Delete from localStorage." — That logs out the legitimate user, but a stolen token still works until natural expiry.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q3: What are the three most important cookie security attributes?</summary>
+    <div class="inner">
+      <p><strong>HttpOnly:</strong> JavaScript cannot access the cookie. Prevents XSS-based cookie theft via document.cookie.</p>
+      <p><strong>Secure:</strong> Cookie only transmitted over HTTPS. Prevents interception on plain HTTP connections.</p>
+      <p><strong>SameSite=Strict:</strong> Cookie not sent on cross-site requests. Prevents CSRF attacks — browser won't auto-send cookie to a different origin.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q4: How do you protect against brute-force login attacks?</summary>
+    <div class="inner">
+      <p><strong>Multiple layers:</strong></p>
+      <ul>
+        <li>Rate limiting login endpoint (e.g., 5 attempts/minute per IP)</li>
+        <li>Progressive delays after each failure</li>
+        <li>Account lockout after N failures (careful — attackers can weaponize this)</li>
+        <li>CAPTCHA after 3-5 failures</li>
+        <li>MFA — even a guessed password isn't enough</li>
+        <li>Alerting on suspicious patterns (20 failures on one account in 1 minute)</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q5: Why is hardcoding secrets in application.properties dangerous?</summary>
+    <div class="inner">
+      <p><strong>Answer:</strong> application.properties gets committed to Git. Git has full history — even deleting it in a later commit doesn't remove it from history. GitHub bots scan public repos (and sometimes private ones too) within seconds.</p>
+      <p><strong>Correct approach:</strong> Use <code>${ENV_VAR_NAME}</code> in properties files. Inject actual values through environment variables, Docker secrets, Kubernetes secrets, or cloud secret managers (AWS Secrets Manager, Azure Key Vault).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q6: What Spring Boot Actuator endpoints should never be exposed in production?</summary>
+    <div class="inner">
+      <p><strong>Dangerous endpoints:</strong></p>
+      <ul>
+        <li><code>/actuator/env</code> — exposes all environment variables including secrets</li>
+        <li><code>/actuator/heapdump</code> — dumps JVM heap, passwords extractable from memory</li>
+        <li><code>/actuator/beans</code> — full Spring context, reveals internal architecture</li>
+        <li><code>/actuator/loggers</code> — allows runtime log level changes</li>
+      </ul>
+      <p><strong>Safe to expose:</strong> <code>/actuator/health</code> and <code>/actuator/info</code> with limited details.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q7: What is credential stuffing and how do you defend against it?</summary>
+    <div class="inner">
+      <p><strong>Credential stuffing:</strong> Attacker takes username/password pairs from one breach (billions available online), and tries them on your service. Works because people reuse passwords across sites.</p>
+      <p><strong>Defenses:</strong> Rate limiting, IP reputation checks, device fingerprinting, MFA, checking submitted passwords against HaveIBeenPwned API, monitoring for unusual login patterns (100 logins in 1 minute from 100 different IPs).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q8: What is Zero Trust and why does it matter for microservices?</summary>
+    <div class="inner">
+      <p><strong>Zero Trust:</strong> Never assume any request is trustworthy based on network location. Every request must authenticate and authorize, whether it comes from the internet or from an internal service.</p>
+      <p><strong>In microservices:</strong> Service A calling Service B passes a JWT. Service B validates it. They don't trust each other just because they're on the same internal network. This limits blast radius if one service is compromised.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q9: What security headers does Spring Security add by default?</summary>
+    <div class="inner">
+      <p><strong>Default headers added by Spring Security:</strong></p>
+      <ul>
+        <li><code>X-Content-Type-Options: nosniff</code> — prevents MIME sniffing</li>
+        <li><code>X-Frame-Options: DENY</code> — prevents clickjacking</li>
+        <li><code>X-XSS-Protection: 0</code> — disabled (modern browsers use CSP instead)</li>
+        <li><code>Cache-Control: no-cache</code> — prevents caching of secure pages</li>
+        <li><code>Pragma: no-cache</code></li>
+      </ul>
+      <p>HSTS and CSP are not added by default — you configure them explicitly.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q10: How do you implement rate limiting that works across multiple server instances?</summary>
+    <div class="inner">
+      <p><strong>Problem:</strong> In-memory rate limiting (like a ConcurrentHashMap) is per-instance. With 3 instances, a user can make 3x the limit.</p>
+      <p><strong>Solution:</strong> Centralized rate limit store using Redis. Bucket4j + Redis integration, or API Gateway-level rate limiting (AWS API Gateway, Kong, Nginx). The shared counter in Redis is atomic and consistent across all instances.</p>
+    </div>
+  </details>
+</div>
+
+<!-- QUIZ -->
+<div class="section" id="quiz">
+  <div class="sec-hdr">
+    <div class="sec-num">Q</div>
+    <div><div class="sec-title">Quiz — 20 Questions</div><div class="sec-sub">Production security scenarios</div></div>
+  </div>
+
+  <details><summary>Q1: A developer commits jwt.secret=abc123 to GitHub. What is the first action?</summary><div class="inner"><p>✅ <strong>Rotate the secret immediately</strong> and invalidate all existing tokens. Remove from Git history using <code>git filter-branch</code> or BFG Repo Cleaner. Treat the secret as permanently compromised even if repo is private.</p></div></details>
+
+  <details><summary>Q2: Why is MD5 unsuitable for password hashing?</summary><div class="inner"><p>✅ MD5 is <strong>too fast</strong>. GPUs can compute billions of MD5 hashes per second. Also, MD5 has no built-in salt, making rainbow table attacks trivial.</p></div></details>
+
+  <details><summary>Q3: What does BCrypt's cost factor control?</summary><div class="inner"><p>✅ The <strong>number of iterations</strong> (2^cost). Higher cost = slower hashing = harder brute-force. Default is 10. Increase to 12-14 for higher security (at the cost of login latency).</p></div></details>
+
+  <details><summary>Q4: An attacker sends 1 million login requests per minute. What defense stops this?</summary><div class="inner"><p>✅ <strong>Rate limiting</strong> — cap requests per IP/minute. Return 429 Too Many Requests when limit exceeded.</p></div></details>
+
+  <details><summary>Q5: A user logs out but their stolen JWT still works. Why?</summary><div class="inner"><p>✅ JWTs are <strong>stateless</strong> — deleting from the client doesn't invalidate it server-side. The token remains valid until its <code>exp</code> claim. Fix: token blacklist or short expiry.</p></div></details>
+
+  <details><summary>Q6: What does the HttpOnly cookie flag prevent?</summary><div class="inner"><p>✅ Prevents <strong>JavaScript from accessing the cookie</strong> via <code>document.cookie</code>. Protects against XSS-based session hijacking.</p></div></details>
+
+  <details><summary>Q7: What does the Secure cookie flag do?</summary><div class="inner"><p>✅ Cookie is <strong>only transmitted over HTTPS</strong>. Prevents cookie from being sent over plain HTTP where it can be intercepted.</p></div></details>
+
+  <details><summary>Q8: Which actuator endpoint exposes all environment variables including secrets?</summary><div class="inner"><p>✅ <strong>/actuator/env</strong> — must never be publicly accessible in production.</p></div></details>
+
+  <details><summary>Q9: What is credential stuffing?</summary><div class="inner"><p>✅ Using <strong>username/password pairs from other breaches</strong> to log into your service. Works because users reuse passwords. Defense: MFA, rate limiting, breach password checking.</p></div></details>
+
+  <details><summary>Q10: Why must HTTPS be enforced for JWT-based APIs?</summary><div class="inner"><p>✅ Without HTTPS, the <strong>Authorization header is transmitted in plain text</strong>. Anyone on the network can read and reuse the JWT — no hacking required.</p></div></details>
+
+  <details><summary>Q11: In-memory rate limiting fails with multiple server instances. Why?</summary><div class="inner"><p>✅ Each instance has its <strong>own counter</strong>. A user can hit 3 instances for 3x the limit. Fix: centralized Redis-backed counter shared across instances.</p></div></details>
+
+  <details><summary>Q12: What does server.error.include-stacktrace=never do?</summary><div class="inner"><p>✅ Prevents <strong>stack traces from appearing in API error responses</strong>. Stack traces expose internal class names, library versions, and paths — useful intelligence for attackers.</p></div></details>
+
+  <details><summary>Q13: What is the purpose of X-Frame-Options: DENY?</summary><div class="inner"><p>✅ Prevents the page from being <strong>embedded in an iframe</strong>. Protects against clickjacking attacks where attacker overlays invisible iframe on their malicious page.</p></div></details>
+
+  <details><summary>Q14: What is refresh token rotation?</summary><div class="inner"><p>✅ On each token refresh, the <strong>old refresh token is deleted and a new one issued</strong>. If an attacker uses a stolen refresh token, the real user's next refresh attempt fails — detecting the theft and triggering re-authentication.</p></div></details>
+
+  <details><summary>Q15: What is password spraying?</summary><div class="inner"><p>✅ Trying <strong>one common password against many accounts</strong> (e.g., "Password123!" against 10,000 usernames). Avoids per-account lockouts. Defense: detect distributed low-volume patterns across accounts.</p></div></details>
+
+  <details><summary>Q16: Should you log JWT tokens for debugging?</summary><div class="inner"><p>✅ <strong>Never</strong>. A logged JWT is a logged credential. Anyone with log access can impersonate the user. Log only the user ID, timestamp, and endpoint — never the token value.</p></div></details>
+
+  <details><summary>Q17: What does Zero Trust mean in a microservices context?</summary><div class="inner"><p>✅ Every service validates credentials on every request, even from internal services. No service is trusted by default based on network location.</p></div></details>
+
+  <details><summary>Q18: What is the Token Bucket rate limiting algorithm?</summary><div class="inner"><p>✅ Each client has a "bucket" with N tokens. Each request consumes 1 token. Tokens refill at a steady rate. Empty bucket = request rejected (429). Allows bursts up to bucket size.</p></div></details>
+
+  <details><summary>Q19: How does BCrypt handle the same password being hashed twice?</summary><div class="inner"><p>✅ BCrypt <strong>auto-generates a unique salt each time</strong>. Same password → different hash. This means rainbow tables are useless — you can't precompute hashes for salted passwords.</p></div></details>
+
+  <details><summary>Q20: What Spring property forces HTTPS redirect?</summary><div class="inner"><p>✅ In SecurityConfig: <code>http.requiresChannel(c -> c.anyRequest().requiresSecure())</code> — redirects all HTTP requests to HTTPS.</p></div></details>
+</div>
+
+<!-- MEMORY -->
+<div class="section" id="memory">
+  <div class="sec-hdr">
+    <div class="sec-num">★</div>
+    <div><div class="sec-title">Never Forget These</div><div class="sec-sub">Production security in one-liners</div></div>
+  </div>
+  <div class="card orange">
+    <p>🔐 <strong>HTTPS</strong> = protects data in transit. Without it, tokens and passwords are readable by anyone on the network.</p>
+    <p>🔑 <strong>BCrypt</strong> = protects passwords at rest. Slow, salted, one-way. MD5/SHA = garbage for passwords.</p>
+    <p>🚦 <strong>Rate limiting</strong> = slows attackers. 5 req/min per IP. 429 after limit. Redis for multi-instance.</p>
+    <p>🍪 <strong>Cookie trinity</strong> = HttpOnly (no JS access) + Secure (HTTPS only) + SameSite (no CSRF). All three, always.</p>
+    <p>🗑️ <strong>JWT revocation</strong> = stateless problem. Options: short expiry (15 min) OR Redis blacklist OR refresh token rotation.</p>
+    <p>🙈 <strong>Hardcoded secrets</strong> = future data breaches. Use <code>${ENV_VAR}</code>. Never commit secrets to Git.</p>
+    <p>🚫 <strong>Actuator lockdown</strong> = expose only health + info. /env and /heapdump are secret goldmines for attackers.</p>
+    <p>📋 <strong>Audit logging</strong> = log what happened (user, time, endpoint). Never log passwords, tokens, or PII.</p>
+    <p>🔒 <strong>Zero Trust</strong> = verify every request, every time, even internal ones. "On the same network" is not authentication.</p>
+    <p>💥 <strong>Input validation</strong> = @Valid on every request body. Never trust client data. Reject invalid payloads early.</p>
+  </div>
+</div>
+
+<div style="text-align:center;padding:40px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p>Spring Security Part 8 — Production Security Engineering & Real-World Hardening ✅</p>
+  <p style="margin-top:8px;font-size:13px">🎓 Complete Series: Part 0 Foundations → Part 1 Auth Flow → Part 2 Config → Part 3 JWT → Part 4 Authorization → Part 5 Web Attacks → Part 6 OAuth2 → Part 7 Advanced Internals → Part 8 Production Hardening</p>
+</div>
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll',()=>{const d=document.documentElement,t=d.scrollTop||document.body.scrollTop;document.getElementById('pb').style.width=(t/(d.scrollHeight-d.clientHeight)*100)+'%';});
+  document.querySelectorAll('.section[id]').forEach(s=>{new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.getAttribute('href')==='#'+x.target.id));});},{threshold:.3}).observe(s);});
+</script>
+</body>
+</html>
+

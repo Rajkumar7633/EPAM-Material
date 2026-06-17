@@ -1,0 +1,13 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: test-management-service
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/codeval}
+
+agent-service:
+  base-url: ${AGENT_SERVICE_BASE_URL:http://localhost:8090}
+  timeout-ms: ${AGENT_SERVICE_TIMEOUT_MS:10000}

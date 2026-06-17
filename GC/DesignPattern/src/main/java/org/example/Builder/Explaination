@@ -1,0 +1,112 @@
+Builder Design Pattern – Complete Deep Dive (Interview + Practical)
+
+Builder Pattern is one of the most asked Design Patterns in Java interviews because it solves a very common problem:
+
+How do we create an object having many optional parameters without writing multiple constructors?
+
+1. Problem Before Builder Pattern
+
+Imagine Employee class.
+
+public class Employee {
+
+    private String name;
+    private int age;
+    private String email;
+    private String phone;
+    private String address;
+    private String department;
+
+    public Employee(String name,
+                    int age,
+                    String email,
+                    String phone,
+                    String address,
+                    String department) {
+
+        this.name = name;
+        this.age = age;
+        this.email = email;
+        this.phone = phone;
+        this.address = address;
+        this.department = department;
+    }
+}
+
+Object creation:
+
+Employee emp = new Employee(
+        "Raj",
+        22,
+        "raj@gmail.com",
+        "9999999999",
+        "Delhi",
+        "IT"
+);
+Problem 1: Too Many Parameters
+Employee emp = new Employee(
+        "Raj",
+        22,
+        "raj@gmail.com",
+        null,
+        null,
+        "IT"
+);
+
+Hard to understand.
+
+Problem 2: Constructor Explosion
+
+Need multiple constructors.
+
+Employee(String name)
+Employee(String name, int age)
+Employee(String name, int age, String email)
+Employee(String name, int age, String email, String phone)
+
+This is called:
+
+Telescoping Constructor Problem
+Definition
+
+Builder Pattern allows us to create complex objects step-by-step while keeping object creation readable and flexible.
+
+Real Life Example
+
+When ordering Pizza:
+
+You choose:
+
+Size
+Cheese
+Onion
+Mushroom
+Extra Toppings
+
+You don't need a constructor for every combination.
+
+Builder collects options and builds final pizza.
+
+Pizza pizza = new PizzaBuilder()
+                .size("Large")
+                .cheese(true)
+                .mushroom(true)
+                .build();
+
+Same idea in Java.
+
+Builder Pattern Structure
+Client
+   |
+   v
+Builder
+   |
+   v
+Build Object
+
+Components:
+
+Product
+Builder
+Build Method
+Client

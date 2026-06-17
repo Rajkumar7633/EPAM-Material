@@ -1,0 +1,17 @@
+{
+  "name": "codeval-frontend",
+  "private": true,
+  "workspaces": [
+    "apps/admin-ui",
+    "apps/candidate-ui"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w apps/admin-ui\" \"npm run dev -w apps/candidate-ui\"",
+    "dev:admin": "npm run dev -w apps/admin-ui",
+    "dev:candidate": "npm run dev -w apps/candidate-ui",
+    "build": "npm run build -w apps/admin-ui && npm run build -w apps/candidate-ui"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

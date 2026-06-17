@@ -1,0 +1,1769 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "OpenAPI Travel Agency (Sprint 1)",
+        "version": "1.0",
+        "description": "Company Sprint 1 scope (User Stories 1–6) **plus** extensions for **User Story 3** (automatic role assignment & API RBAC). You may edit this file per team guidance.\n\n**Roles:** `CUSTOMER`, `TRAVEL_AGENT`, `ADMIN`. At sign-up, email is checked against the **Travel Agent** allowlist in the database; matches get `TRAVEL_AGENT`, others `CUSTOMER`. **Admin** auto-assignment from a privileged list is **deferred** (Sprint 1). **RBAC** is enforced in Spring Security (JWT), not only in the UI. Use **GET /auth/me** for role near the profile icon; **GET /rbac/travel-agent/ping** verifies TA/Admin-only access.\n\n**Note:** Tours/Bookings paths match the product contract; implementation may be phased by story."
+    },
+    "servers": [
+      {
+        "url": "https://api-handler-run23-team6-sb-prod.development.krci-dev.cloudmentor.academy/api/v1",
+        "description": "Production"
+      },
+      {
+        "url": "http://localhost:8080/api/v1",
+        "description": "local development"
+      },
+    {
+        "url": "{protocol}://{host}:{port}/{basePath}",
+        "description": "custom server",
+        "variables": {
+          "protocol": {
+            "enum": ["http", "https"],
+            "default": "https",
+            "description": "The protocol to use"
+          },
+          "host": {
+            "default": "api.example.com",
+            "description": "The host name or IP address"
+          },
+          "port": {
+            "enum": ["80", "443", "8080", "8443"],
+            "default": "443",
+            "description": "The port number"
+          },
+      "basePath": {
+            "default": "api/v1",
+            "description": "Api version"
+          }
+        }
+      }
+    ],
+    "tags": [
+        {
+            "description": "Endpoints related to user authentication and authorization.",
+            "name": "Auth"
+        },
+        {
+            "description": "Endpoints related to tours.",
+            "name": "Tours"
+        },
+        {
+            "description": "Endpoints related to tour bookings.",
+            "name": "Bookings"
+        },
+        {
+            "description": "Role-based access control checks (User Story 3). Server-side enforcement.",
+            "name": "RBAC"
+        },
+        {
+            "description": "Health and greeting endpoints.",
+            "name": "Hello"
+        },
+        {
+            "description": "Endpoints for managing user profile information.",
+            "name": "Profile"
+        }
+    ],
+    "paths": {
+        "/hello": {
+            "get": {
+                "tags": ["Hello"],
+                "summary": "Health / greeting check",
+                "description": "Returns a plain greeting string. No authentication required. Useful as a liveness probe.",
+                "responses": {
+                    "200": {
+                        "description": "Greeting message",
+                        "content": {
+                            "text/plain": {
+                                "schema": { "type": "string" },
+                                "example": "Hello, EDP!"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/sign-up": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Sign up a new user (User Story 1, User Story 3)",
+                "description": "Role is assigned **automatically**: if **email** (normalized) exists on the Travel Agent allowlist in MongoDB → **TRAVEL_AGENT**; otherwise **CUSTOMER**. Allowlist is maintained by admins/developers. Admin privilege type exists for future use; automatic Admin assignment is **out of Sprint 1** scope.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequestDTO"
+                            },
+                            "example": {
+                                "firstName": "Jhonson",
+                                "lastName": "Doe",
+                                "email": "jhonson_dou@nomail.com",
+                                "password": "password123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "User profile has been successfully created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignUpResponseDTO"
+                                },
+                                "example": {
+                                    "message": "Account created successfully"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict - Email already exists",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignUpResponseDTO"
+                                },
+                                "example": {
+                                    "message": "Email already exists"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Invalid input",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignUpResponseDTO"
+                                },
+                                "example": {
+                                    "message": "Invalid input provided"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/sign-in": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Sign in a user (User Story 2, User Story 3)",
+                "description": "Sign in with email and password. Returns **idToken** (JWT) including **role** claim for clients (e.g. profile UI). Use **Authorize** in Swagger with the raw **idToken** only (no `Bearer` prefix).",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInRequestDTO"
+                            },
+                            "example": {
+                                "email": "jhonson_doe@nomail.com",
+                                "password": "password123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful sign-in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignInResponseDTO"
+                                },
+                "example": {
+                    "idToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+                    "role": "CUSTOMER",
+                    "userName": "Jhonson Doe",
+                    "email": "jhonson_doe@nomail.com"
+                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request - Wrong password or email",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "message": "Wrong password or email"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": ["Auth"],
+                "summary": "Current authenticated user (User Story 3)",
+                "description": "Returns **role** and profile for display (e.g. near profile icon). Send **Authorization: Bearer** plus the **idToken** from sign-in (Swagger Authorize: paste JWT only).",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Current user with assigned role",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/MeResponseDTO" },
+                                "example": {
+                                    "userId": "e94aa18d-8bdc-49da-b840-61667027f2e5",
+                                    "email": "travel.agent@example.com",
+                                    "userName": "Agent Smith",
+                                    "role": "TRAVEL_AGENT"
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" },
+                    "403": { "description": "Forbidden" }
+                }
+            }
+        },
+        "/auth/sign-out": {
+            "post": {
+                "tags": ["Auth"],
+                "summary": "Sign out the current user (invalidate session)",
+                "description": "Logs out the authenticated user by invalidating their JWT token. Requires a valid Bearer token in the Authorization header.",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Successfully logged out",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/LogoutResponseDTO" },
+                                "example": { "message": "Logged out successfully" }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" }
+                }
+            }
+        },
+        "/rbac/travel-agent/ping": {
+            "get": {
+                "tags": ["RBAC"],
+                "summary": "Travel Agent or Admin only — RBAC smoke test (US_3)",
+                "description": "Enforced by Spring Security method security. Returns **403** for CUSTOMER.",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Caller has TRAVEL_AGENT or ADMIN",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": { "type": "string", "example": "ok" },
+                                        "scope": { "type": "string", "example": "TRAVEL_AGENT_OR_ADMIN" }
+                                    }
+                                },
+                                "example": { "status": "ok", "scope": "TRAVEL_AGENT_OR_ADMIN" }
+                            }
+                        }
+                    },
+                    "403": { "description": "Insufficient role (e.g. CUSTOMER)" }
+                }
+            }
+        },
+        "/tours/destinations": {
+            "get": {
+                "tags": ["Tours"],
+                "summary": "Get a list of destinations based on a query parameter (User Story 4)",
+                "description": "This endpoint allows users to search for destinations based on a query string. The query string must be at least 3 characters long. The response will return a list of destinations that match the query. Used in the search bar destination picker.",
+                "parameters": [
+                    {
+                        "name": "destination",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 3
+                        },
+                        "description": "The destination query string to search for. Minimum 3 characters."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of destinations matching the query",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DestinationListResponseDTO"
+                                },
+                                "example": {
+                                    "destinations": [
+                                        "Punta Cana, Dominican Republic",
+                                        "Barahona, Dominican Republic"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tours/available": {
+            "get": {
+                "tags": ["Tours"],
+                "summary": "Get a paginated list of available tours (User Story 4)",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        },
+                        "description": "The page number to retrieve. Default is 1."
+                    },
+                    {
+                        "name": "pageSize",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 6,
+                            "minimum": 1
+                        },
+                        "description": "The number of items per page. Default is 6."
+                    },
+                    {
+                        "name": "destination",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "Any destination"
+                        },
+                        "description": "Filter by destination. Default is 'Any destination'."
+                    },
+                    {
+                        "name": "startDate",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "nullable": true
+                        },
+                        "description": "Filter by start date. Null for any date."
+                    },
+                    {
+                        "name": "duration",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "nullable": true
+                        },
+                        "description": "Filter by duration. Null for any duration."
+                    },
+                    {
+                        "name": "adults",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 0
+                        },
+                        "description": "Number of adult guests. Default is 1."
+                    },
+                    {
+                        "name": "children",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        },
+                        "description": "Number of child guests. Default is 0."
+                    },
+                    {
+                        "name": "mealPlan",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": ["BB", "HB", "FB", "AI"],
+                            "nullable": true
+                        },
+                        "description": "Filter by meal plan. Null for any, predefined values are BB, HB, FB, AI."
+                    },
+                    {
+                        "name": "tourType",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": ["RESORT", "CRUISE", "HIKE"]
+                        },
+                        "description": "Filter by tour type. Options are RESORT (Resorts), CRUISE (Cruises), HIKE (Hikes)."
+                    },
+                    {
+                        "name": "sortBy",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": ["RATING_DESC", "RATING_ASC", "PRICE_DESC", "PRICE_ASC"],
+                            "default": "RATING_DESC"
+                        },
+                        "description": "Sort by RATING_DESC (Top rated first), RATING_ASC (Low rated first), PRICE_DESC (Highest price first), or PRICE_ASC (Lowest price first). Default is RATING_DESC."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A paginated list of available tours",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TourListResponseDTO"
+                                },
+                                "example": {
+                                    "tours": [
+                                        {
+                                            "id": "123e4567-e89b-12d3-a456-426614174000",
+                                            "name": "Garden Resort & Spa",
+                                            "destination": "Punta Cana, Dominican Republic",
+                                            "startDate": "2025-01-04",
+                                            "durations": ["7 days", "10 days", "12 days"],
+                                            "mealPlans": ["Breakfast (BB)", "Half-board (HB)", "Full-board (FB)", "All inclusive (AI)"],
+                                            "price": "from $1400 for 1 person",
+                                            "rating": 5.0,
+                                            "reviews": 19,
+                                            "freeCancelation": "2024-12-25"
+                                        }
+                                    ],
+                                    "page": 1,
+                                    "pageSize": 6,
+                                    "totalPages": 1,
+                                    "totalItems": 1
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tours/{id}": {
+            "get": {
+                "tags": ["Tours"],
+                "summary": "Get detailed information on a selected tour (User Story 5)",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "The unique identifier of the tour"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detailed information about the selected tour",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TourDetailsDTO"
+                                },
+                                "example": {
+                                    "id": "123e4567-e89b-12d3-a456-426614174000",
+                                    "name": "Dolomites: 7-day guided hike",
+                                    "destination": "Dolomites Mountains, Italy",
+                                    "rating": 4.73,
+                                    "imageUrls": [
+                                        "https://example.com/image1.jpg",
+                                        "https://example.com/image2.jpg"
+                                    ],
+                                    "summary": "Experience the excitement of 7 days among the wonders of the Brenta Dolomites! Unforgettable excursions, breathtaking views, 7 days of adventure in a paradise.",
+                                    "freeCancelationDaysBefore": 10,
+                                    "durations": ["7 days"],
+                                    "accomodiation": "During your hike in Dolomites, you will be accomodated in mountain huts. The tour package includes stays in shared dormitory-style rooms. Solo travelers will be placed with another traveler of the same gender, as indicated by the gender marker on their passports.",
+                                    "hotelName": null,
+                                    "hotelDescription": null,
+                                    "mealPlans": ["Breakfast (BB)", "Half-board (HB)", "Full-board (FB)"],
+                                    "customDetails": {
+                                        "Tourguide": "English, Italian",
+                                        "Transfer": "Organized transfer from Milan airport.",
+                                        "Small group": "Maximum number of participants: 8"
+                                    },
+                                    "startDates": ["2025-01-15", "2025-01-22", "2025-01-29"],
+                                    "guestQuantity": {
+                                        "adultsMaxValue": 8,
+                                        "childrenMaxValue": 0,
+                                        "totalMaxVelue": 8
+                                    },
+                                    "price": {
+                                        "7 days": "$1400"
+                                    },
+                                    "mealSupplementsPerDay": {
+                                        "BB": "$0",
+                                        "HB": "$25",
+                                        "FB": "$40"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/tours/{id}/reviews": {
+            "get": {
+                "tags": ["Tours"],
+                "summary": "Get customer reviews for a specific tour (User Story 5)",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "The unique identifier of the tour"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        },
+                        "description": "The page number to retrieve. Default is 1."
+                    },
+                    {
+                        "name": "pageSize",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 4,
+                            "minimum": 1
+                        },
+                        "description": "The number of items per page. Default is 4."
+                    },
+                    {
+                        "name": "sortBy",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": ["RATING_DESC", "RATING_ASC", "NEWEST", "OLDEST"],
+                            "default": "RATING_DESC"
+                        },
+                        "description": "Sort by RATING_DESC (Top rated first), RATING_ASC (Low rated first), NEWEST (Newest first), or OLDEST (Oldest first). Default is RATING_DESC."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A paginated list of customer reviews for the tour",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewListResponseDTO"
+                                },
+                                "example": {
+                                    "reviews": [
+                                        {
+                                            "authorName": "David",
+                                            "authorImageUrl": "https://example.com/author1.jpg",
+                                            "createdAt": "2024-06-06",
+                                            "rate": 5,
+                                            "reviewContent": "Incredible experience! The huts were cozy, and hiking the Brenta Dolomites was beyond breathtaking. Highly recommended for adventure seekers!"
+                                        }
+                                    ],
+                                    "page": 1,
+                                    "pageSize": 4,
+                                    "totalPages": 1,
+                                    "totalItems": 1
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings": {
+            "post": {
+                "tags": ["Bookings"],
+                "summary": "Create a new tour booking (User Story 6)",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateBookingRequestDetailsDTO"
+                            },
+                            "example": {
+                                "userId": "123e4567-e89b-12d3-a456-426614174000",
+                                "tourId": "123e4567-e89b-12d3-a456-426614174001",
+                                "date": "2025-01-15",
+                                "duration": "7 days",
+                                "mealPlan": "BB",
+                                "guests": { "adult": 1, "children": 0 },
+                                "personalDetails": [
+                                    { "firstName": "Jhonson", "lastName": "Doe" },
+                                    { "firstName": "Ann", "lastName": "Doe" }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Booking created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreateBookingResponseDetailsDTO"
+                                },
+                                "example": {
+                                    "freeCancelation": "2025-01-05",
+                                    "details": "You have booked at Tropical Caribe Hotel, starting date January 15, 2025 (7 days), Breakfast (BB) for 1 adult successfully. Please upload your travel documents to the booking on the 'My Tours' page and wait for the Travel Agent to contact you."
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "get": {
+                "tags": ["Bookings"],
+                "summary": "Get a list of bookings for a specific user  (User Story 6, User Story 2)",
+                "parameters": [
+                    {
+                        "name": "assignedToMe",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "description": "When true, returns bookings assigned to the authenticated travel agent. Overrides userId."
+                    },
+                    {
+                        "name": "userId",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "The unique identifier of the user"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of bookings for the user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookedTourListResponseDTO"
+                                },
+                                "example": {
+                                    "bookings": [
+                                        {
+                                            "id": "123e4567-e89b-12d3-a456-426614174000",
+                                            "state": "BOOKED",
+                                            "tourImageUrl": "https://example.com/tour-image.jpg",
+                                            "name": "Tropical Caribe",
+                                            "destination": "Punta Cana, Dominican Republic",
+                                            "tourDetails": {
+                                                "date": "Jan 17, 2025 (7 days)",
+                                                "mealPlan": "Breakfast (BB)",
+                                                "guests": "Jhonson Doe (1 adult)",
+                                                "totalPrice": "$1400",
+                                                "documents": "0 items"
+                                            },
+                                            "travelAgent": {
+                                                "name": "Tyrone Boyer",
+                                                "email": "tyroneboyer@gmail.com",
+                                                "phone": "480-221-1885",
+                                                "messenger": "https://example.com/messenger-link"
+                                            },
+                                            "canceledBy": null,
+                                            "cancelReason": null
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/bookings/{id}": {
+            "get": {
+                "tags": ["Bookings"],
+                "summary": "Get a specific booking by ID",
+                "description": "Returns the full details of a single booking. The authenticated user must own the booking.",
+                "security": [{ "bearerAuth": [] }],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "description": "Booking ID"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking details",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/BookingDetailResponseDTO" },
+                                "example": {
+                                    "id": "123e4567-e89b-12d3-a456-426614174000",
+                                    "state": "BOOKED",
+                                    "tourImageUrl": "https://example.com/tour-image.jpg",
+                                    "name": "Tropical Caribe",
+                                    "destination": "Punta Cana, Dominican Republic",
+                                    "tourDetails": {
+                                        "date": "Jan 17, 2025 (7 days)",
+                                        "mealPlan": "Breakfast (BB)",
+                                        "guests": "Jhonson Doe (1 adult)",
+                                        "totalPrice": "$1400",
+                                        "documents": "0 items"
+                                    },
+                                    "travelAgent": {
+                                        "name": "Tyrone Boyer",
+                                        "email": "tyroneboyer@gmail.com",
+                                        "phone": "480-221-1885",
+                                        "messenger": "https://example.com/messenger-link"
+                                    },
+                                    "canceledBy": null,
+                                    "cancelReason": null
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" },
+                    "403": { "description": "Forbidden — booking belongs to a different user" },
+                    "404": { "description": "Booking not found" }
+                }
+            },
+            "put": {
+                "tags": ["Bookings"],
+                "summary": "Update a booking",
+                "description": "Updates mutable fields of an existing booking (date, duration, meal plan, guests, personal details). The authenticated user must own the booking.",
+                "security": [{ "bearerAuth": [] }],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "description": "Booking ID"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/UpdateBookingRequestDTO" },
+                            "example": {
+                                "date": "2025-02-01",
+                                "duration": "10 days",
+                                "mealPlan": "HB",
+                                "guests": { "adult": 2, "children": 1 },
+                                "personalDetails": [
+                                    { "firstName": "Jhonson", "lastName": "Doe" },
+                                    { "firstName": "Ann", "lastName": "Doe" }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Booking updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/UpdateBookingResponseDTO" },
+                                "example": {
+                                    "message": "Booking updated successfully",
+                                    "booking": {
+                                        "id": "123e4567-e89b-12d3-a456-426614174000",
+                                        "state": "BOOKED"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": { "description": "Invalid input" },
+                    "401": { "description": "Missing or invalid token" },
+                    "403": { "description": "Forbidden" },
+                    "404": { "description": "Booking not found" }
+                }
+            }
+        },
+        "/bookings/{id}/cancel": {
+            "post": {
+                "tags": ["Bookings"],
+                "summary": "Cancel a booking",
+                "description": "Cancels an existing booking. An optional cancellation reason can be provided. A late-cancellation fee may apply depending on the tour's free-cancellation policy.",
+                "security": [{ "bearerAuth": [] }],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "description": "Booking ID"
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/CancelBookingRequestDTO" },
+                            "example": { "reason": "Change of plans" }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Booking cancelled",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/CancelBookingResponseDTO" },
+                                "example": { "message": "Booking cancelled successfully", "feeApplied": false }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" },
+                    "403": { "description": "Forbidden" },
+                    "404": { "description": "Booking not found" }
+                }
+            }
+        },
+        "/bookings/{id}/documents": {
+            "post": {
+                "tags": ["Bookings"],
+                "summary": "Upload documents to a booking",
+                "description": "Attaches one or more document URLs to a booking (e.g. passport scans, visa copies). Requires the authenticated user to own the booking.",
+                "security": [{ "bearerAuth": [] }],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "description": "Booking ID"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "array",
+                                "items": { "type": "string", "format": "uri" }
+                            },
+                            "example": [
+                                "https://s3.example.com/docs/passport-john.pdf",
+                                "https://s3.example.com/docs/visa-john.pdf"
+                            ]
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Documents uploaded successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/DocumentUploadResponseDTO" },
+                                "example": {
+                                    "message": "Documents uploaded successfully",
+                                    "totalDocuments": 2,
+                                    "documentUrls": [
+                                        "https://s3.example.com/docs/passport-john.pdf",
+                                        "https://s3.example.com/docs/visa-john.pdf"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" },
+                    "403": { "description": "Forbidden" },
+                    "404": { "description": "Booking not found" }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "tags": ["Profile"],
+                "summary": "Get current user profile (User Story: Update Profile Information)",
+                "description": "Returns the full profile of the authenticated user, including firstName, lastName, email, role, and optional photoUrl.",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "User profile retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/ProfileResponseDTO" },
+                                "example": {
+                                    "userId": "e94aa18d-8bdc-49da-b840-61667027f2e5",
+                                    "firstName": "Alice",
+                                    "lastName": "Smith",
+                                    "email": "alice@example.com",
+                                    "role": "CUSTOMER",
+                                    "photoUrl": "https://example.com/photo.jpg"
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Missing or invalid token" },
+                    "404": { "description": "User not found" }
+                }
+            },
+            "patch": {
+                "tags": ["Profile"],
+                "summary": "Update current user profile (User Story: Update Profile Information)",
+                "description": "Partially updates the authenticated user's profile. Only provided (non-null) fields are updated. Email and password are managed via dedicated endpoints.",
+                "security": [{ "bearerAuth": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/UpdateProfileRequestDTO" },
+                            "example": {
+                                "firstName": "Alice",
+                                "lastName": "Johnson",
+                                "photoUrl": "https://example.com/new-photo.jpg"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/ProfileResponseDTO" }
+                            }
+                        }
+                    },
+                    "400": { "description": "Validation error — invalid field value" },
+                    "401": { "description": "Missing or invalid token" },
+                    "404": { "description": "User not found" }
+                }
+            }
+        },
+        "/users/me/password": {
+            "patch": {
+                "tags": ["Profile"],
+                "summary": "Change current user password (User Story: Update Profile Information)",
+                "description": "Updates the authenticated user's password. Requires the current password for verification. Passwords are BCrypt-hashed before storage.",
+                "security": [{ "bearerAuth": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/UpdatePasswordRequestDTO" },
+                            "example": {
+                                "currentPassword": "oldPass123!",
+                                "newPassword": "newPass456!"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password changed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/LogoutResponseDTO" },
+                                "example": { "message": "Password updated successfully" }
+                            }
+                        }
+                    },
+                    "400": { "description": "Current password is incorrect or new password fails validation" },
+                    "401": { "description": "Missing or invalid token" },
+                    "404": { "description": "User not found" }
+                }
+            }
+        },
+        "/users/me/email-change": {
+            "post": {
+                "tags": ["Profile"],
+                "summary": "Request email address change (User Story: Update Profile Information)",
+                "description": "Sends a verification token to the new email address. The token is valid for 24 hours.",
+                "security": [{ "bearerAuth": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/EmailChangeRequestDTO" },
+                            "example": { "newEmail": "newemail@example.com" }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Verification email sent",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/LogoutResponseDTO" },
+                                "example": { "message": "Verification email sent. Please check your new email address." }
+                            }
+                        }
+                    },
+                    "400": { "description": "Invalid email format" },
+                    "401": { "description": "Missing or invalid token" },
+                    "409": { "description": "Email address is already in use" }
+                }
+            }
+        },
+        "/users/me/email-verify": {
+            "post": {
+                "tags": ["Profile"],
+                "summary": "Verify and apply email address change (User Story: Update Profile Information)",
+                "description": "Applies the email change by verifying the token received in the verification email.",
+                "security": [{ "bearerAuth": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/EmailVerifyRequestDTO" },
+                            "example": { "token": "a1b2c3d4-e5f6-7890-abcd-ef1234567890" }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Email address updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/LogoutResponseDTO" },
+                                "example": { "message": "Email address updated successfully" }
+                            }
+                        }
+                    },
+                    "400": { "description": "Token is blank" },
+                    "401": { "description": "Missing or invalid token" },
+                    "404": { "description": "Verification token not found or has expired" }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "SignUpRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password"
+                    }
+                },
+                "required": ["firstName", "lastName", "email", "password"]
+            },
+            "SignUpResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Confirmation message for successful sign-up"
+                    }
+                },
+                "required": ["message"]
+            },
+            "SignInRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password"
+                    }
+                },
+                "required": ["email", "password"]
+            },
+            "LogoutResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Confirmation message for successful logout"
+                    }
+                },
+                "required": ["message"]
+            },
+            "SignInResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "idToken": {
+                        "type": "string",
+                        "description": "JWT token for session management"
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "Role of the user",
+                        "enum": ["CUSTOMER", "TRAVEL_AGENT", "ADMIN"]
+                    },
+                    "userName": {
+                        "type": "string",
+                        "description": "Full name of the user"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Email address of the user"
+                    }
+                },
+                "required": ["idToken", "role", "userName", "email"]
+            },
+            "DestinationListResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "destinations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "List of destinations matching the query"
+                    }
+                },
+                "required": ["destinations"]
+            },
+            "TourListResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "tours": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "Unique identifier for the tour"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "description": "Name of the tour"
+                                },
+                                "destination": {
+                                    "type": "string",
+                                    "description": "Destination of the tour"
+                                },
+                                "startDate": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "description": "Start date of the tour"
+                                },
+                                "durations": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Available durations for the tour"
+                                },
+                                "mealPlans": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Available meal plans for the tour"
+                                },
+                                "price": {
+                                    "type": "string",
+                                    "description": "Price information for the tour"
+                                },
+                                "rating": {
+                                    "type": "number",
+                                    "description": "Rating of the tour"
+                                },
+                                "reviews": {
+                                    "type": "integer",
+                                    "description": "Number of reviews for the tour"
+                                },
+                                "freeCancelation": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "description": "Date until which free cancellation is available"
+                                }
+                            },
+                            "required": ["id", "name", "destination", "startDate", "durations", "mealPlans", "price", "rating", "reviews"]
+                        },
+                        "description": "List of tours"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Current page number"
+                    },
+                    "pageSize": {
+                        "type": "integer",
+                        "description": "Number of items per page"
+                    },
+                    "totalPages": {
+                        "type": "integer",
+                        "description": "Total number of pages"
+                    },
+                    "totalItems": {
+                        "type": "integer",
+                        "description": "Total number of items"
+                    }
+                },
+                "required": ["tours", "page", "pageSize", "totalPages", "totalItems"]
+            },
+            "TourDetailsDTO": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the tour"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Name of the tour"
+                    },
+                    "destination": {
+                        "type": "string",
+                        "description": "Destination of the tour"
+                    },
+                    "rating": {
+                        "type": "number",
+                        "description": "Rating of the tour"
+                    },
+                    "imageUrls": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "URLs of images related to the tour"
+                    },
+                    "summary": {
+                        "type": "string",
+                        "description": "Summary of the tour"
+                    },
+                    "freeCancelationDaysBefore": {
+                        "type": "integer",
+                        "description": "Number of days before the start date for free cancellation"
+                    },
+                    "durations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Available durations for the tour"
+                    },
+                    "accomodiation": {
+                        "type": "string",
+                        "description": "Accommodation details for the tour"
+                    },
+                    "hotelName": {
+                        "type": ["string", "null"],
+                        "description": "Name of the hotel (if applicable)"
+                    },
+                    "hotelDescription": {
+                        "type": ["string", "null"],
+                        "description": "Description of the hotel (if applicable)"
+                    },
+                    "mealPlans": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Available meal plans for the tour"
+                    },
+                    "customDetails": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Custom details about the tour"
+                    },
+                    "startDates": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "Available start dates for the tour"
+                    },
+                    "guestQuantity": {
+                        "type": "object",
+                        "properties": {
+                            "adultsMaxValue": {
+                                "type": "integer",
+                                "description": "Maximum number of adults allowed"
+                            },
+                            "childrenMaxValue": {
+                                "type": "integer",
+                                "description": "Maximum number of children allowed"
+                            },
+                            "totalMaxVelue": {
+                                "type": "integer",
+                                "description": "Maximum total number of guests allowed"
+                            }
+                        },
+                        "description": "Guest quantity details"
+                    },
+                    "price": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Price details for the tour"
+                    },
+                    "mealSupplementsPerDay": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Meal supplement costs per day"
+                    }
+                },
+                "required": ["id", "name", "destination", "rating", "imageUrls", "summary", "freeCancelationDaysBefore", "durations", "accomodiation", "mealPlans", "customDetails", "startDates", "guestQuantity", "price", "mealSupplementsPerDay"]
+            },
+            "ReviewListResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "reviews": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "authorName": {
+                                    "type": "string",
+                                    "description": "Name of the review author"
+                                },
+                                "authorImageUrl": {
+                                    "type": "string",
+                                    "description": "URL of the author's image"
+                                },
+                                "createdAt": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "description": "Date when the review was created"
+                                },
+                                "rate": {
+                                    "type": "integer",
+                                    "description": "Rating given by the author"
+                                },
+                                "reviewContent": {
+                                    "type": "string",
+                                    "description": "Content of the review"
+                                }
+                            },
+                            "required": ["authorName", "createdAt", "rate", "reviewContent"]
+                        },
+                        "description": "List of reviews"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "description": "Current page number"
+                    },
+                    "pageSize": {
+                        "type": "integer",
+                        "description": "Number of items per page"
+                    },
+                    "totalPages": {
+                        "type": "integer",
+                        "description": "Total number of pages"
+                    },
+                    "totalItems": {
+                        "type": "integer",
+                        "description": "Total number of items"
+                    }
+                },
+                "required": ["reviews", "page", "pageSize", "totalPages", "totalItems"]
+            },
+            "CreateBookingRequestDetailsDTO": {
+                "type": "object",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "description": "Unique identifier for the user"
+                    },
+                    "tourId": {
+                        "type": "string",
+                        "description": "Unique identifier for the tour"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Date of the booking"
+                    },
+                    "duration": {
+                        "type": "string",
+                        "description": "Duration of the tour"
+                    },
+                    "mealPlan": {
+                        "type": "string",
+                        "description": "Selected meal plan"
+                    },
+                    "guests": {
+                        "type": "object",
+                        "properties": {
+                            "adult": {
+                                "type": "integer",
+                                "description": "Number of adults"
+                            },
+                            "children": {
+                                "type": "integer",
+                                "description": "Number of children"
+                            }
+                        },
+                        "description": "Guest details"
+                    },
+                    "personalDetails": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "firstName": {
+                                    "type": "string",
+                                    "description": "First name of the guest"
+                                },
+                                "lastName": {
+                                    "type": "string",
+                                    "description": "Last name of the guest"
+                                }
+                            },
+                            "required": ["firstName", "lastName"]
+                        },
+                        "description": "Personal details of the guests"
+                    }
+                },
+                "required": ["userId", "tourId", "date", "duration", "mealPlan", "guests", "personalDetails"]
+            },
+            "CreateBookingResponseDetailsDTO": {
+                "type": "object",
+                "properties": {
+                    "freeCancelation": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Date until which free cancellation is available"
+                    },
+                    "details": {
+                        "type": "string",
+                        "description": "Details of the booking confirmation"
+                    }
+                },
+                "required": ["freeCancelation", "details"]
+            },
+            "BookedTourListResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "bookings": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "Unique identifier for the booking"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "description": "State of the booking"
+                                },
+                                "tourImageUrl": {
+                                    "type": "string",
+                                    "description": "URL of the tour image"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "description": "Name of the tour"
+                                },
+                                "destination": {
+                                    "type": "string",
+                                    "description": "Destination of the tour"
+                                },
+                                "tourDetails": {
+                                    "type": "object",
+                                    "properties": {
+                                        "date": {
+                                            "type": "string",
+                                            "description": "Date and duration of the tour"
+                                        },
+                                        "mealPlan": {
+                                            "type": "string",
+                                            "description": "Selected meal plan"
+                                        },
+                                        "guests": {
+                                            "type": "string",
+                                            "description": "Guest details"
+                                        },
+                                        "totalPrice": {
+                                            "type": "string",
+                                            "description": "Total price of the booking"
+                                        },
+                                        "documents": {
+                                            "type": "string",
+                                            "description": "Number of documents uploaded"
+                                        }
+                                    },
+                                    "required": ["date", "mealPlan", "guests", "totalPrice", "documents"]
+                                },
+                                "travelAgent": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "description": "Name of the travel agent"
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "description": "Email of the travel agent"
+                                        },
+                                        "phone": {
+                                            "type": "string",
+                                            "description": "Phone number of the travel agent"
+                                        },
+                                        "messenger": {
+                                            "type": "string",
+                                            "description": "Messenger link for the travel agent"
+                                        }
+                                    },
+                                    "required": ["name", "email", "phone", "messenger"]
+                                },
+                                "canceledBy": {
+                                    "type": ["string", "null"],
+                                    "description": "Who canceled the booking"
+                                },
+                                "cancelReason": {
+                                    "type": ["string", "null"],
+                                    "description": "Reason for cancellation"
+                                }
+                            },
+                            "required": ["id", "state", "tourImageUrl", "name", "destination", "tourDetails", "travelAgent"]
+                        },
+                        "description": "List of bookings"
+                    }
+                },
+                "required": ["bookings"]
+            },
+            "MeResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "format": "uuid" },
+                    "email": { "type": "string", "format": "email" },
+                    "userName": { "type": "string" },
+                    "role": {
+                        "type": "string",
+                        "enum": ["CUSTOMER", "TRAVEL_AGENT", "ADMIN"],
+                        "description": "Assigned at registration from Travel Agent allowlist vs default Customer; Admin list reserved for future sprint."
+                    }
+                },
+                "required": ["userId", "email", "userName", "role"]
+            },
+            "BookingDetailResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Booking ID" },
+                    "state": { "type": "string", "description": "Current booking state (BOOKED, CANCELLED, etc.)" },
+                    "tourImageUrl": { "type": "string", "description": "Tour image URL" },
+                    "name": { "type": "string", "description": "Tour name" },
+                    "destination": { "type": "string", "description": "Tour destination" },
+                    "tourDetails": { "$ref": "#/components/schemas/TourDetailsInBookingDTO" },
+                    "travelAgent": { "$ref": "#/components/schemas/TravelAgentDTO" },
+                    "canceledBy": { "type": ["string", "null"], "description": "Who cancelled the booking" },
+                    "cancelReason": { "type": ["string", "null"], "description": "Cancellation reason" }
+                },
+                "required": ["id", "state", "name", "destination"]
+            },
+            "TourDetailsInBookingDTO": {
+                "type": "object",
+                "properties": {
+                    "date": { "type": "string", "description": "Date and duration of the tour" },
+                    "mealPlan": { "type": "string", "description": "Selected meal plan" },
+                    "guests": { "type": "string", "description": "Guest summary" },
+                    "totalPrice": { "type": "string", "description": "Total price" },
+                    "documents": { "type": "string", "description": "Number of uploaded documents" }
+                },
+                "required": ["date", "mealPlan", "guests", "totalPrice", "documents"]
+            },
+            "TravelAgentDTO": {
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string" },
+                    "email": { "type": "string", "format": "email" },
+                    "phone": { "type": "string" },
+                    "messenger": { "type": "string" }
+                },
+                "required": ["name", "email", "phone", "messenger"]
+            },
+            "UpdateBookingRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "date": { "type": "string", "format": "date", "description": "New start date (YYYY-MM-DD)" },
+                    "duration": { "type": "string", "description": "New duration (e.g. '7 days')" },
+                    "mealPlan": { "type": "string", "description": "New meal plan (BB, HB, FB, AI)" },
+                    "guests": {
+                        "type": "object",
+                        "properties": {
+                            "adult": { "type": "integer", "minimum": 1 },
+                            "children": { "type": "integer", "minimum": 0 }
+                        }
+                    },
+                    "personalDetails": {
+                        "type": "array",
+                        "items": { "$ref": "#/components/schemas/PersonalDetailDTO" }
+                    }
+                }
+            },
+            "UpdateBookingResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "message": { "type": "string" },
+                    "booking": { "$ref": "#/components/schemas/BookingDetailResponseDTO" }
+                },
+                "required": ["message", "booking"]
+            },
+            "CancelBookingRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "reason": { "type": "string", "description": "Optional cancellation reason" }
+                }
+            },
+            "CancelBookingResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "message": { "type": "string", "description": "Cancellation confirmation message" },
+                    "feeApplied": { "type": "boolean", "description": "Whether a late-cancellation fee was applied" }
+                },
+                "required": ["message", "feeApplied"]
+            },
+            "DocumentUploadResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "message": { "type": "string", "description": "Upload confirmation message" },
+                    "totalDocuments": { "type": "integer", "description": "Total documents now attached to the booking" },
+                    "documentUrls": {
+                        "type": "array",
+                        "items": { "type": "string", "format": "uri" },
+                        "description": "All document URLs attached to the booking"
+                    }
+                },
+                "required": ["message", "totalDocuments", "documentUrls"]
+            },
+            "PersonalDetailDTO": {
+                "type": "object",
+                "properties": {
+                    "firstName": { "type": "string" },
+                    "lastName": { "type": "string" }
+                },
+                "required": ["firstName", "lastName"]
+            },
+            "ProfileResponseDTO": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "description": "Unique identifier of the user" },
+                    "firstName": { "type": "string", "description": "First name of the user" },
+                    "lastName": { "type": "string", "description": "Last name of the user" },
+                    "email": { "type": "string", "format": "email", "description": "Email address of the user" },
+                    "role": { "type": "string", "enum": ["CUSTOMER", "TRAVEL_AGENT", "ADMIN"], "description": "Role of the user" },
+                    "photoUrl": { "type": "string", "nullable": true, "description": "Optional URL of the user's profile photo" }
+                },
+                "required": ["userId", "firstName", "lastName", "email", "role"]
+            },
+            "UpdateProfileRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "firstName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "pattern": "^[\\p{L} .'-]+$",
+                        "description": "Updated first name. Omit to keep existing value."
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "pattern": "^[\\p{L} .'-]+$",
+                        "description": "Updated last name. Omit to keep existing value."
+                    },
+                    "photoUrl": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Updated photo URL (HTTP/HTTPS). Omit to keep existing value."
+                    }
+                }
+            },
+            "UpdatePasswordRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "currentPassword": {
+                        "type": "string",
+                        "description": "The user's current password for verification"
+                    },
+                    "newPassword": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 128,
+                        "description": "The new password (8–128 characters)"
+                    }
+                },
+                "required": ["currentPassword", "newPassword"]
+            },
+            "EmailChangeRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "newEmail": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "The new email address to change to"
+                    }
+                },
+                "required": ["newEmail"]
+            },
+            "EmailVerifyRequestDTO": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "The verification token received by email"
+                    }
+                },
+                "required": ["token"]
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "Use the **idToken** from POST /auth/sign-in. Paste the JWT only (Swagger adds Bearer)."
+            }
+        }
+    }
+}

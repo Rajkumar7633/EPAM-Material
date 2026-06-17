@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SOLID Principles &amp; OOP Concepts — api-handler Backend</title>
+  <style>
+    @page { margin: 18mm 15mm; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 100%;
+    }
+    h1 { color: #027EAC; font-size: 22pt; border-bottom: 3px solid #027EAC; padding-bottom: 8px; }
+    h2 { color: #027EAC; font-size: 15pt; margin-top: 24px; page-break-after: avoid; }
+    h3 { color: #333; font-size: 12pt; margin-top: 16px; page-break-after: avoid; }
+    p { margin: 8px 0; }
+    .subtitle { color: #555; font-size: 12pt; margin-bottom: 20px; }
+    .path { font-family: Consolas, monospace; font-size: 9pt; color: #555; background: #f0f4f8; padding: 4px 8px; border-radius: 4px; display: inline-block; margin: 4px 0; }
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.5pt;
+      line-height: 1.35;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      page-break-inside: avoid;
+    }
+    .keyword { color: #569cd6; }
+    .string { color: #ce9178; }
+    .comment { color: #6a9955; }
+    .annotation { color: #dcdcaa; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 10pt; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #e8f4fa; color: #027EAC; }
+    .toc { background: #f8fafc; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+    .toc li { margin: 4px 0; }
+    .box { background: #fff8e6; border-left: 4px solid #f0ad4e; padding: 10px 14px; margin: 10px 0; font-size: 10pt; }
+    .section-break { page-break-before: always; }
+    footer { margin-top: 30px; font-size: 9pt; color: #888; text-align: center; }
+  </style>
+</head>
+<body>
+
+<h1>SOLID Principles &amp; OOP Concepts</h1>
+<p class="subtitle">Travel Agency Backend (<code>api-handler</code>) — Code walkthrough with real snippets<br/>
+Project: <code>com.epam.edp.demo</code> | Spring Boot + MongoDB</p>
+
+<div class="toc">
+  <strong>Table of Contents</strong>
+  <ol>
+    <li>Project Architecture Overview</li>
+    <li>SOLID Principles (S, O, L, I, D)</li>
+    <li>OOP Concepts (Encapsulation, Abstraction, Inheritance, Polymorphism, Composition)</li>
+    <li>Layer-by-Layer Map</li>
+    <li>Quick Reference Table</li>
+  </ol>
+</div>
+
+<h2>1. Project Architecture Overview</h2>
+<p>The backend follows a <strong>layered architecture</strong>:</p>
+<table>
+  <tr><th>Layer</th><th>Package</th><th>Responsibility</th></tr>
+  <tr><td>Controller</td><td><code>controller/</code></td><td>HTTP endpoints, request/response mapping</td></tr>
+  <tr><td>Service</td><td><code>service/</code> + <code>service/impl/</code></td><td>Business logic, orchestration</td></tr>
+  <tr><td>Repository</td><td><code>repository/</code></td><td>Database access (MongoDB)</td></tr>
+  <tr><td>Domain</td><td><code>domain/</code>, <code>entity/</code></td><td>Core models and enums</td></tr>
+  <tr><td>DTO</td><td><code>dto/</code></td><td>API request/response objects</td></tr>
+  <tr><td>Security</td><td><code>security/</code></td><td>Authentication &amp; authorization</td></tr>
+</table>
+<p>Controllers depend on <strong>interfaces</strong> (not concrete classes). Spring injects implementations at runtime.</p>
+
+<h2 class="section-break">2. SOLID Principles</h2>
+
+<h3>S — Single Responsibility Principle (SRP)</h3>
+<p><em>"A class should have only one reason to change."</em></p>
+
+<p><strong>BookingController</strong> — only handles HTTP for bookings; no database or email logic.</p>
+<span class="path">src/main/java/com/epam/edp/demo/controller/BookingController.java</span>
+<pre>@RestController
+@RequestMapping("/bookings")
+public class BookingController {
+
+    private final BookingService bookingService;
+    private final FeedbackService feedbackService;
+
+    public BookingController(BookingService bookingService,
+                             FeedbackService feedbackService) {
+        this.bookingService = bookingService;
+        this.feedbackService = feedbackService;
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;CreateBookingResponseDetailsDTO&gt; createBooking(
+            @Valid @RequestBody CreateBookingRequestDetailsDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(bookingService.createBooking(request));
+    }
+}</pre>
+
+<p><strong>RestExceptionHandler</strong> — one job: convert exceptions to HTTP responses.</p>
+<span class="path">src/main/java/com/epam/edp/demo/controller/RestExceptionHandler.java</span>
+<pre>@RestControllerAdvice
+public class RestExceptionHandler {
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity&lt;MessageResponse&gt; badCredentials(BadCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new MessageResponse("Wrong password or email"));
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity&lt;MessageResponse&gt; tooManyRequests(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(new MessageResponse(ex.getMessage()));
+    }
+}</pre>
+
+<p><strong>StaffInvitationService</strong> — focused only on staff invite flow (create user + send email).</p>
+<span class="path">src/main/java/com/epam/edp/demo/service/StaffInvitationService.java</span>
+<pre>@Service
+public class StaffInvitationService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+
+    public String provisionAndSendInvitation(String normalizedEmail,
+                                             Role role, String roleLabel) {
+        String temporaryPassword = TemporaryPasswordGenerator.generate();
+        User user = new User(normalizedEmail,
+                passwordEncoder.encode(temporaryPassword),
+                "Invited", "User", role);
+        user.setMustChangePassword(true);
+        user.setCredentialExpiresAt(Instant.now().plus(expirationHours, ChronoUnit.HOURS));
+        userRepository.save(user);
+        emailService.sendStaffInvitationEmail(normalizedEmail, roleLabel,
+                temporaryPassword, expirationHours, loginUrl);
+        return roleLabel + " invited successfully.";
+    }
+}</pre>
+
+<h3>O — Open/Closed Principle (OCP)</h3>
+<p><em>"Open for extension, closed for modification."</em></p>
+
+<p><strong>RoleAssignmentPolicy</strong> — new role rules can be added by creating a new implementation without changing registration code.</p>
+<span class="path">src/main/java/com/epam/edp/demo/service/role/RoleAssignmentPolicy.java</span>
+<pre>public interface RoleAssignmentPolicy {
+    Role resolveRoleForNewUser(String normalizedEmail);
+}</pre>
+
+<span class="path">src/main/java/com/epam/edp/demo/service/role/DatabaseBackedRoleAssignmentPolicy.java</span>
+<pre>@Component
+public class DatabaseBackedRoleAssignmentPolicy implements RoleAssignmentPolicy {
+
+    @Override
+    public Role resolveRoleForNewUser(String normalizedEmail) {
+        if (privilegedEmailRepository
+                .findByEmailIgnoreCaseAndPrivilegeType(normalizedEmail, PrivilegeType.ADMIN)
+                .isPresent()) {
+            return Role.ADMIN;
+        }
+        if (privilegedEmailRepository
+                .findByEmailIgnoreCaseAndPrivilegeType(normalizedEmail, PrivilegeType.TRAVEL_AGENT)
+                .isPresent()) {
+            return Role.TRAVEL_AGENT;
+        }
+        return Role.CUSTOMER;
+    }
+}</pre>
+
+<p>You could add <code>ConfigFileRoleAssignmentPolicy</code> later — registration service stays unchanged.</p>
+
+<p><strong>PagedResponse</strong> — extend base pagination for new list types without modifying the base class.</p>
+<span class="path">src/main/java/com/epam/edp/demo/dto/admin/AdminUserPageResponseDTO.java</span>
+<pre>public class AdminUserPageResponseDTO extends PagedResponse {
+    private List&lt;AdminUserListItemDTO&gt; users;
+
+    public AdminUserPageResponseDTO(int page, int pageSize,
+            int totalPages, int totalItems, List&lt;AdminUserListItemDTO&gt; users) {
+        super(page, pageSize, totalPages, totalItems);
+        this.users = users == null ? null : new ArrayList&lt;&gt;(users);
+    }
+}</pre>
+
+<h3>L — Liskov Substitution Principle (LSP)</h3>
+<p><em>"Subtypes must be substitutable for their base types."</em></p>
+
+<p>Any class implementing <code>BookingService</code> can replace <code>BookingServiceImpl</code> in controllers/tests:</p>
+<span class="path">src/main/java/com/epam/edp/demo/service/BookingService.java</span>
+<pre>public interface BookingService {
+    CreateBookingResponseDetailsDTO createBooking(CreateBookingRequestDetailsDTO request);
+    BookingDetailResponseDTO getBookingById(String bookingId, String currentUserId);
+    CancelBookingResponseDTO cancelBooking(String bookingId, String currentUserId,
+            CancelBookingRequestDTO request);
+    // ... more methods
+}</pre>
+
+<span class="path">src/main/java/com/epam/edp/demo/service/impl/BookingServiceImpl.java</span>
+<pre>@Service
+public class BookingServiceImpl implements BookingService {
+    private final BookingRepository bookingRepository;
+    private final TourRepository tourRepository;
+    private final UserRepository userRepository;
+    private final S3DocumentService s3DocumentService;
+    // All interface methods implemented — safe to inject anywhere BookingService is needed
+}</pre>
+
+<p><strong>DatabaseUserDetailsService</strong> replaces any <code>UserDetailsService</code> in Spring Security:</p>
+<span class="path">src/main/java/com/epam/edp/demo/security/DatabaseUserDetailsService.java</span>
+<pre>@Service
+public class DatabaseUserDetailsService implements UserDetailsService {
+
+    @Override
+    public UserDetails loadUserByUsername(String username) {
+        User user = userRepository.findByEmailIgnoreCase(username)
+                .orElseThrow(() -&gt; new UsernameNotFoundException("User not found"));
+        return org.springframework.security.core.userdetails.User.builder()
+                .username(user.getEmail())
+                .password(user.getPasswordHash())
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())))
+                .accountLocked(user.getAccountStatus() == AccountStatus.BLOCKED)
+                .disabled(user.getAccountStatus() == AccountStatus.ARCHIVED)
+                .build();
+    }
+}</pre>
+
+<h3>I — Interface Segregation Principle (ISP)</h3>
+<p><em>"Clients should not depend on methods they do not use."</em></p>
+
+<p>Small, focused interfaces instead of one giant service:</p>
+<table>
+  <tr><th>Interface</th><th>Purpose</th></tr>
+  <tr><td><code>EmailService</code></td><td>Only email-sending operations</td></tr>
+  <tr><td><code>BookingService</code></td><td>Only booking business logic</td></tr>
+  <tr><td><code>FeedbackService</code></td><td>Only tour feedback</td></tr>
+  <tr><td><code>CaptchaService</code></td><td>Only CAPTCHA validation</td></tr>
+  <tr><td><code>RateLimitService</code></td><td>Only rate limiting</td></tr>
+</table>
+
+<span class="path">src/main/java/com/epam/edp/demo/service/EmailService.java</span>
+<pre>public interface EmailService {
+    void sendReportEmail(String toAddress, String subject, String body,
+            byte[] attachmentBytes, String attachmentName);
+    void sendEmailVerificationEmail(String toAddress, String token);
+    void sendPasswordResetEmail(String toAddress, String resetLink, int expirationMinutes);
+    void sendStaffInvitationEmail(String toAddress, String roleLabel,
+            String temporaryPassword, int expirationHours, String loginUrl);
+    void sendRegistrationVerificationCode(String toAddress, String firstName,
+            String code, int expirationMinutes);
+}</pre>
+
+<p><code>StaffInvitationService</code> depends only on <code>EmailService</code> — not on booking or tour services.</p>
+
+<h3>D — Dependency Inversion Principle (DIP)</h3>
+<p><em>"Depend on abstractions, not concretions."</em></p>
+
+<p>High-level modules (controllers) depend on interfaces; Spring wires implementations:</p>
+<pre>// Controller depends on BookingService (interface)
+public BookingController(BookingService bookingService, FeedbackService feedbackService)
+
+// Implementation injected at runtime
+@Service
+public class BookingServiceImpl implements BookingService { ... }
+
+@Service
+public class EmailServiceImpl implements EmailService { ... }</pre>
+
+<p>Repositories also follow DIP — services depend on <code>UserRepository</code> interface, not MongoDB driver directly:</p>
+<span class="path">src/main/java/com/epam/edp/demo/repository/UserRepository.java</span>
+<pre>public interface UserRepository extends MongoRepository&lt;User, String&gt; {
+    Optional&lt;User&gt; findByEmailIgnoreCase(String email);
+}</pre>
+
+<h2 class="section-break">3. OOP Concepts</h2>
+
+<h3>Encapsulation</h3>
+<p>Data is hidden behind private fields; access only through getters/setters and domain methods.</p>
+<span class="path">src/main/java/com/epam/edp/demo/domain/User.java</span>
+<pre>@Document(collection = "users")
+public class User {
+
+    @Id
+    private String id;
+    @Indexed(unique = true)
+    private String email;
+    private String password;
+    private Role role;
+    private boolean mustChangePassword;
+    private Instant credentialExpiresAt;
+
+    protected User() { }  // for MongoDB
+
+    public User(String email, String password, String firstName,
+                String lastName, Role role) {
+        this.id = UUID.randomUUID().toString();
+        this.email = email;
+        this.password = password;
+        this.role = role;
+        this.accountStatus = AccountStatus.ACTIVE;
+        this.createdAt = Instant.now();
+    }
+
+    public String getPasswordHash() { return password; }
+    public void setPasswordHash(String password) { this.password = password; }
+
+    // Business logic inside the entity (not exposed raw fields)
+    public boolean isInvitationExpired() {
+        return mustChangePassword
+                &amp;&amp; credentialExpiresAt != null
+                &amp;&amp; Instant.now().isAfter(credentialExpiresAt);
+    }
+
+    public String fullName() {
+        return firstName + " " + lastName;
+    }
+}</pre>
+
+<h3>Abstraction</h3>
+<p>Interfaces hide <em>how</em> something works; callers only know <em>what</em> it does.</p>
+<pre>// Caller uses abstraction
+emailService.sendStaffInvitationEmail(email, "Admin", tempPass, 24, loginUrl);
+
+// Implementation detail hidden in EmailServiceImpl (MIME, HTML templates, JavaMailSender)
+@Service
+public class EmailServiceImpl implements EmailService {
+    private final JavaMailSender mailSender;
+    // builds HTML email, attaches files, sends via SMTP
+}</pre>
+
+<p>AI features use abstract config base — shared settings without duplicating code:</p>
+<span class="path">src/main/java/com/epam/edp/demo/config/AbstractAIConfig.java</span>
+<pre>public abstract class AbstractAIConfig {
+    private boolean enabled = true;
+    private String endpoint = "https://ai-proxy.lab.epam.com/";
+    private String apiKey;
+    private String model = "gpt-4.1-mini-2025-04-14";
+    // getters/setters shared by AIModerationConfig and AIAnalysisConfig
+}</pre>
+
+<h3>Inheritance</h3>
+<p>Child classes extend parent behavior and add their own fields.</p>
+
+<p><strong>PagedResponse → AdminUserPageResponseDTO, TourListResponseDTO, ReviewListResponseDTO</strong></p>
+<span class="path">src/main/java/com/epam/edp/demo/dto/PagedResponse.java</span>
+<pre>public abstract class PagedResponse {
+    private int page;
+    private int pageSize;
+    private int totalPages;
+    private int totalItems;
+
+    protected PagedResponse(int page, int pageSize,
+            int totalPages, int totalItems) {
+        this.page = page;
+        this.pageSize = pageSize;
+        this.totalPages = totalPages;
+        this.totalItems = totalItems;
+    }
+}</pre>
+
+<p><strong>Spring Security inheritance</strong> — extend framework classes:</p>
+<pre>public class SocialLoginOidcUserService extends OidcUserService { ... }
+public class SocialLoginOAuth2UserService extends DefaultOAuth2UserService { ... }
+public class BookingStateChangeEvent extends ApplicationEvent { ... }</pre>
+
+<p><strong>Custom exceptions</strong> extend <code>RuntimeException</code>:</p>
+<pre>public class TooManyRequestsException extends RuntimeException { ... }
+public class InvalidCurrentPasswordException extends RuntimeException { ... }</pre>
+
+<h3>Polymorphism</h3>
+<p>Same interface, different implementations — chosen at runtime by Spring.</p>
+<pre>// RegistrationService injects RoleAssignmentPolicy — any implementation works
+Role role = roleAssignmentPolicy.resolveRoleForNewUser(email);
+
+// Controller injects BookingService — mock in tests, real impl in production
+bookingService.createBooking(request);
+
+// UserDetailsService — DatabaseUserDetailsService used for JWT login
+UserDetails details = userDetailsService.loadUserByUsername(email);</pre>
+
+<p><strong>Enum polymorphism</strong> — type-safe constants with behavior:</p>
+<span class="path">src/main/java/com/epam/edp/demo/domain/Role.java</span>
+<pre>public enum Role {
+    CUSTOMER,
+    TRAVEL_AGENT,
+    ADMIN
+}</pre>
+
+<span class="path">src/main/java/com/epam/edp/demo/domain/AccountStatus.java</span>
+<pre>public enum AccountStatus {
+    ACTIVE,
+    BLOCKED,
+    ARCHIVED
+}</pre>
+
+<p>Used polymorphically in security and admin logic:</p>
+<pre>boolean blocked = user.getAccountStatus() == AccountStatus.BLOCKED;
+var authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().name());</pre>
+
+<h3>Composition (HAS-A)</h3>
+<p>Classes combine other objects instead of inheriting everything.</p>
+
+<p><strong>StaffInvitationService</strong> composes repository + encoder + email service:</p>
+<pre>public class StaffInvitationService {
+    private final UserRepository userRepository;      // HAS-A repository
+    private final PasswordEncoder passwordEncoder;    // HAS-A encoder
+    private final EmailService emailService;          // HAS-A email service
+}</pre>
+
+<p><strong>BookingServiceImpl</strong> composes multiple collaborators:</p>
+<pre>private final BookingRepository bookingRepository;
+private final TourRepository tourRepository;
+private final UserRepository userRepository;
+private final S3DocumentService s3DocumentService;
+private final BookingMapper bookingMapper;
+private final ApplicationEventPublisher eventPublisher;</pre>
+
+<p><strong>BookingController</strong> composes services (not inheritance):</p>
+<pre>private final BookingService bookingService;
+private final FeedbackService feedbackService;</pre>
+
+<h2 class="section-break">4. Layer-by-Layer Map</h2>
+<table>
+  <tr><th>File / Pattern</th><th>SOLID</th><th>OOP</th></tr>
+  <tr><td>BookingController</td><td>SRP, DIP</td><td>Composition</td></tr>
+  <tr><td>BookingService / Impl</td><td>SRP, LSP, DIP</td><td>Abstraction, Polymorphism</td></tr>
+  <tr><td>EmailService / Impl</td><td>ISP, DIP</td><td>Abstraction, Encapsulation</td></tr>
+  <tr><td>RoleAssignmentPolicy</td><td>OCP, DIP</td><td>Polymorphism (Strategy)</td></tr>
+  <tr><td>User domain</td><td>SRP</td><td>Encapsulation</td></tr>
+  <tr><td>PagedResponse hierarchy</td><td>OCP</td><td>Inheritance</td></tr>
+  <tr><td>Role, AccountStatus enums</td><td>—</td><td>Abstraction, Polymorphism</td></tr>
+  <tr><td>RestExceptionHandler</td><td>SRP</td><td>—</td></tr>
+  <tr><td>DatabaseUserDetailsService</td><td>LSP, DIP</td><td>Polymorphism</td></tr>
+  <tr><td>StaffInvitationService</td><td>SRP</td><td>Composition</td></tr>
+  <tr><td>AbstractAIConfig</td><td>—</td><td>Inheritance, Abstraction</td></tr>
+</table>
+
+<h2>5. Quick Reference — Where to Look</h2>
+<div class="box">
+  <strong>New to the codebase?</strong> Start with <code>controller/</code> (API entry), then follow injected interfaces into <code>service/</code> and <code>repository/</code>. Domain rules live in <code>domain/User.java</code> and service classes.
+</div>
+
+<table>
+  <tr><th>Concept</th><th>Best Example File</th></tr>
+  <tr><td>Single Responsibility</td><td>RestExceptionHandler.java, StaffInvitationService.java</td></tr>
+  <tr><td>Open/Closed</td><td>RoleAssignmentPolicy.java, PagedResponse.java</td></tr>
+  <tr><td>Liskov Substitution</td><td>BookingServiceImpl.java, DatabaseUserDetailsService.java</td></tr>
+  <tr><td>Interface Segregation</td><td>EmailService.java, CaptchaService.java</td></tr>
+  <tr><td>Dependency Inversion</td><td>BookingController.java, all *Service interfaces</td></tr>
+  <tr><td>Encapsulation</td><td>User.java</td></tr>
+  <tr><td>Inheritance</td><td>PagedResponse.java, AbstractAIConfig.java</td></tr>
+  <tr><td>Polymorphism</td><td>Role.java, service interface injections</td></tr>
+  <tr><td>Composition</td><td>StaffInvitationService.java, BookingServiceImpl.java</td></tr>
+</table>
+
+<footer>
+  Generated for api-handler backend — Travel Agency EDP Demo<br/>
+  No application source code was modified to produce this document.
+</footer>
+
+</body>
+</html>

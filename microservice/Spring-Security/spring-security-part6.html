@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 6 — OAuth2, Social Login & Enterprise Authentication</title>
+<style>
+  :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;--yellow:#e3b341;--accent:#1f6feb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--blue);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--blue);border-left-color:var(--blue);background:rgba(88,166,255,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:920px;margin:0 auto;padding:40px 40px 80px;}
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:580px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.b{border-color:var(--blue);color:var(--blue);}.badge.g{border-color:var(--green);color:var(--green);}.badge.p{border-color:var(--purple);color:var(--purple);}
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}.sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--yellow);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}li{margin-bottom:5px;color:#c9d1d9;}strong{color:var(--text);}
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}.card.green{border-left:4px solid var(--green);}.card.red{border-left:4px solid var(--red);}.card.orange{border-left:4px solid var(--orange);}.card.purple{border-left:4px solid var(--purple);}.card.yellow{border-left:4px solid var(--yellow);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+  .ibox{background:linear-gradient(135deg,rgba(63,185,80,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(188,140,255,.04),rgba(88,166,255,.04));border:1px solid var(--purple);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .analogy .lbl{color:var(--purple);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:7px;}
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .ic{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:monospace;font-size:13px;color:var(--cyan);}
+  .kw{color:#ff7b72;}.cl{color:#79c0ff;}.st{color:#a5d6ff;}.cm{color:#8b949e;font-style:italic;}.an{color:#ffa657;}.fn{color:#d2a8ff;}
+  table{width:100%;border-collapse:collapse;margin:13px 0;font-size:14px;}
+  th{background:var(--bg3);color:var(--blue);padding:9px 13px;text-align:left;border:1px solid var(--border);font-weight:600;}
+  td{padding:9px 13px;border:1px solid var(--border);vertical-align:top;}
+  tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+  .flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0;padding:16px;background:var(--bg2);border-radius:10px;border:1px solid var(--border);}
+  .fb{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 12px;font-size:13px;text-align:center;}
+  .fb.blue{border-color:var(--blue);color:var(--blue);}.fb.green{border-color:var(--green);color:var(--green);}.fb.red{border-color:var(--red);color:var(--red);}.fb.purple{border-color:var(--purple);color:var(--purple);}.fb.orange{border-color:var(--orange);color:var(--orange);}.fb.yellow{border-color:var(--yellow);color:var(--yellow);}.fb.cyan{border-color:var(--cyan);color:var(--cyan);}
+  .fa{color:var(--text2);font-size:15px;}
+  .bflow{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;}
+  .bstep{display:flex;gap:13px;margin-bottom:13px;align-items:flex-start;}
+  .snum{background:var(--accent);color:#fff;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;}
+  .scon{flex:1;}.stitle{font-weight:600;margin-bottom:2px;font-size:14px;}.sdesc{color:var(--text2);font-size:13px;}
+  .conn{margin-left:12px;border-left:2px dashed var(--border);height:11px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:13px 0;}
+  details{background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:10px;}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;user-select:none;font-size:14px;}
+  summary::-webkit-details-marker{display:none;}summary::after{content:'+';color:var(--blue);font-size:17px;}
+  details[open] summary::after{content:'−';}details[open] summary{border-bottom:1px solid var(--border);}
+  .dbody{padding:14px 16px;font-size:14px;}.qnum{color:var(--blue);font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:3px;}
+  .mem{background:var(--bg2);border:1px dashed var(--yellow);border-radius:8px;padding:12px 16px;margin-bottom:9px;}
+  .mem .trick{color:var(--yellow);font-weight:700;font-size:14px;margin-bottom:3px;}.mem .exp{color:var(--text2);font-size:13px;}
+  .role-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
+  .role-icon{font-size:28px;margin-bottom:6px;}
+  .role-name{font-weight:700;font-size:14px;margin-bottom:4px;}
+  .role-desc{color:var(--text2);font-size:12px;}
+  .roles-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin:14px 0;}
+  @media(max-width:768px){.sidebar{display:none;}.main{padding:20px;}.grid2{grid-template-columns:1fr;}.hero h1{font-size:24px;}.roles-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="pb" id="pb"></div>
+<div class="layout">
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Spring Security</div>
+    <div class="sb-title">Part 6 — OAuth2 & Social Login</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#s1" class="nav-item">1. Why OAuth2 Exists</a>
+  <a href="#s2" class="nav-item">2. What Is OAuth2?</a>
+  <a href="#s3" class="nav-item">3. Core OAuth2 Roles</a>
+  <a href="#s4" class="nav-item">4. Access Tokens & Scopes</a>
+  <a href="#s5" class="nav-item">5. Authorization Code Flow</a>
+  <a href="#s6" class="nav-item">6. OpenID Connect (OIDC)</a>
+  <a href="#s7" class="nav-item">7. Social Login Internally</a>
+  <a href="#s8" class="nav-item">8. Spring OAuth2 Config</a>
+  <a href="#s9" class="nav-item">9. Resource Server</a>
+  <a href="#s10" class="nav-item">10. Token Validation</a>
+  <a href="#s11" class="nav-item">11. End-to-End Flow</a>
+  <a href="#s12" class="nav-item">12. Security Risks</a>
+  <div class="nav-sec">Review</div>
+  <a href="#interview" class="nav-item">🎯 Interview Q&A</a>
+  <a href="#quiz" class="nav-item">📝 Quiz (20 Qs)</a>
+  <a href="#memory" class="nav-item">🧠 Never Forget</a>
+</nav>
+
+<main class="main">
+<div class="hero">
+  <h1>Spring Security Part 6</h1>
+  <p class="sub">OAuth2, Social Login & Enterprise Authentication — From "confusing enterprise buzzwords" to fully understood delegation architecture.</p>
+  <div class="badges">
+    <span class="badge b">Spring Boot 3+</span>
+    <span class="badge g">Interview Ready</span>
+    <span class="badge p">OAuth2 + OIDC</span>
+    <span class="badge">12 Sections</span>
+    <span class="badge">10 Interview Q&A</span>
+    <span class="badge">20 Quiz Questions</span>
+  </div>
+</div>
+
+<div class="alert info">
+  <span class="alert-icon">🎯</span>
+  <div><strong>Goal of Part 6:</strong> When a user clicks "Login with Google," exactly 9 things happen. Most developers know zero of them. After this document you'll know all 9 — and be able to explain the OAuth2 Authorization Code Flow, OIDC, and Spring Security's internal handling in any interview.</div>
+</div>
+
+<!-- S1 -->
+<div class="section" id="s1">
+  <div class="sec-hdr"><div class="sec-num">1</div><div><div class="sec-title">Why OAuth2 Exists</div><div class="sec-sub">The password-sharing nightmare that forced the industry to rethink authentication delegation</div></div></div>
+
+  <h2>The Problem: Sharing Passwords</h2>
+  <p>Before OAuth2, third-party apps needed your credentials to access your data on another service. For example: a travel booking app wants to access your Google Calendar to suggest available dates.</p>
+
+  <div class="card red">
+    <div class="card-title">❌ Before OAuth2 — Password Sharing</div>
+    <ol style="margin:0">
+      <li>Travel app says: "Enter your Google username and password"</li>
+      <li>User gives their Google credentials to the travel app</li>
+      <li>Travel app logs into Google on user's behalf</li>
+      <li>Travel app can now access <strong>everything</strong> — not just calendar</li>
+      <li>Travel app stores your Google password (now a security liability)</li>
+      <li>If travel app is hacked → Google credentials compromised</li>
+      <li>User can't revoke access without changing their Google password</li>
+    </ol>
+  </div>
+
+  <h2>What OAuth2 Solves</h2>
+  <div class="card green">
+    <div class="card-title">✅ With OAuth2 — Delegated Access</div>
+    <ol style="margin:0">
+      <li>Travel app redirects user to Google login page (user types password ON GOOGLE, not the app)</li>
+      <li>Google asks: "Travel app wants to access your Calendar. Allow?"</li>
+      <li>User approves only the specific permissions (scopes)</li>
+      <li>Google gives travel app a <strong>limited access token</strong> (not password)</li>
+      <li>Access token can only read calendar — nothing else</li>
+      <li>Access token expires automatically</li>
+      <li>User can revoke access in Google settings anytime</li>
+    </ol>
+  </div>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"Why was OAuth2 invented?"</strong> — To solve delegated authorization without sharing passwords. Before OAuth2, granting third-party apps access to your data required handing over credentials — giving full account access, no revocation, and making the third-party store your password. OAuth2 introduced the concept of time-limited, scoped access tokens issued by the original service, so users never give their passwords to third parties and can revoke access at any time.</p>
+  </div>
+</div>
+
+<!-- S2 -->
+<div class="section" id="s2">
+  <div class="sec-hdr"><div class="sec-num">2</div><div><div class="sec-title">What Is OAuth2?</div><div class="sec-sub">Authorization delegation — NOT authentication. This distinction matters.</div></div></div>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>Critical distinction:</strong> OAuth2 is an <strong>authorization</strong> framework — it says "this app is allowed to access this resource on your behalf." It does NOT inherently tell the app WHO YOU ARE (authentication). OpenID Connect (OIDC) is the identity layer built on top of OAuth2 that adds authentication.</div>
+  </div>
+
+  <div class="analogy">
+    <div class="lbl">🏨 Valet Parking Analogy</div>
+    <p>You give a valet a <strong>valet key</strong> (access token) — it opens your car but can't open the trunk or access the house key in the glove compartment. You haven't given the valet your master key (password). The valet key: (1) is limited in scope (only car, not trunk), (2) is revocable (you get it back), (3) proves the valet is authorized to park your specific car.</p>
+    <p>OAuth2 is the system that issues valet keys — not for cars, but for APIs and data access.</p>
+  </div>
+
+  <h2>OAuth2 vs OpenID Connect</h2>
+  <table>
+    <tr><th>Aspect</th><th>OAuth2</th><th>OpenID Connect (OIDC)</th></tr>
+    <tr><td>Purpose</td><td>Authorization (access delegation)</td><td>Authentication (identity verification)</td></tr>
+    <tr><td>Token issued</td><td>Access Token</td><td>Access Token + ID Token</td></tr>
+    <tr><td>Answers</td><td>"Can this app access X?"</td><td>"Who is this user?"</td></tr>
+    <tr><td>Built on</td><td>Standard</td><td>Built on top of OAuth2</td></tr>
+    <tr><td>Use case</td><td>API access delegation</td><td>Social login / SSO</td></tr>
+  </table>
+
+  <p>When you implement "Login with Google," you're using <strong>OIDC</strong> (which uses OAuth2 as its foundation). When a travel app accesses your Google Calendar on your behalf, that's pure <strong>OAuth2</strong>.</p>
+</div>
+
+<!-- S3 -->
+<div class="section" id="s3">
+  <div class="sec-hdr"><div class="sec-num">3</div><div><div class="sec-title">Core OAuth2 Roles</div><div class="sec-sub">Four actors — understand each one before studying any flow</div></div></div>
+
+  <div class="roles-grid">
+    <div class="role-card" style="border-top:3px solid var(--blue)">
+      <div class="role-icon">👤</div>
+      <div class="role-name" style="color:var(--blue)">Resource Owner</div>
+      <div class="role-desc">The USER who owns the data and grants access. "John who has a Google account."</div>
+    </div>
+    <div class="role-card" style="border-top:3px solid var(--purple)">
+      <div class="role-icon">📱</div>
+      <div class="role-name" style="color:var(--purple)">Client</div>
+      <div class="role-desc">The APPLICATION requesting access. "Your Spring Boot travel app."</div>
+    </div>
+    <div class="role-card" style="border-top:3px solid var(--orange)">
+      <div class="role-icon">🔐</div>
+      <div class="role-name" style="color:var(--orange)">Authorization Server</div>
+      <div class="role-desc">Issues tokens after verifying consent. "Google Accounts / Keycloak / Auth0."</div>
+    </div>
+    <div class="role-card" style="border-top:3px solid var(--green)">
+      <div class="role-icon">📦</div>
+      <div class="role-name" style="color:var(--green)">Resource Server</div>
+      <div class="role-desc">Holds the protected data. Accepts access tokens. "Google Calendar API / your Spring Boot API."</div>
+    </div>
+  </div>
+
+  <h2>How They Interact — Google Example</h2>
+  <div class="flow">
+    <div class="fb blue">Resource Owner<br/><small>John (Gmail user)</small></div>
+    <div class="fa">→ approves</div>
+    <div class="fb orange">Auth Server<br/><small>accounts.google.com</small></div>
+    <div class="fa">→ issues token to</div>
+    <div class="fb purple">Client<br/><small>YourTravelApp</small></div>
+    <div class="fa">→ accesses</div>
+    <div class="fb green">Resource Server<br/><small>calendar.googleapis.com</small></div>
+  </div>
+
+  <div class="alert info">
+    <span class="alert-icon">💡</span>
+    <div><strong>In your Spring Boot app acting as a Client:</strong> YOUR app is the "Client." Google is the "Authorization Server." Google Calendar API is the "Resource Server." The user is the "Resource Owner." When your Spring Boot app itself exposes secured APIs, YOUR app becomes the "Resource Server" and some other auth server (like Keycloak) issues tokens for it.</div>
+  </div>
+</div>
+
+<!-- S4 -->
+<div class="section" id="s4">
+  <div class="sec-hdr"><div class="sec-num">4</div><div><div class="sec-title">Access Tokens & Scopes</div><div class="sec-sub">Tokens are limited — by design. Scopes define exactly what's allowed.</div></div></div>
+
+  <h2>What Is a Scope?</h2>
+  <p>A scope defines the exact permissions an access token grants. Instead of "full account access," an app requests only what it needs. The user sees exactly what's being requested and approves specific scopes.</p>
+
+  <h2>Google OAuth2 Scopes — Examples</h2>
+  <table>
+    <tr><th>Scope</th><th>What It Allows</th></tr>
+    <tr><td><code>openid</code></td><td>Verify user identity (required for OIDC / ID token)</td></tr>
+    <tr><td><code>profile</code></td><td>Read name, profile picture, locale</td></tr>
+    <tr><td><code>email</code></td><td>Read email address</td></tr>
+    <tr><td><code>https://www.googleapis.com/auth/calendar.readonly</code></td><td>Read calendar events</td></tr>
+    <tr><td><code>https://www.googleapis.com/auth/gmail.send</code></td><td>Send email on user's behalf</td></tr>
+  </table>
+
+  <h2>Least Privilege Principle</h2>
+  <p>Request only the scopes your app actually needs. A "Login with Google" button needs only <span class="ic">openid profile email</span>. Requesting additional scopes (calendar, drive, gmail) triggers a more alarming consent screen — users may decline. More importantly, unnecessary scopes increase damage if the access token is stolen.</p>
+
+  <div class="alert tip">
+    <span class="alert-icon">💡</span>
+    <div><strong>Scope = Valet key restriction.</strong> The valet key (access token) opens only the car, not the trunk. The scope defines exactly which APIs the token can call. The authorization server will reject calls outside the granted scopes — even if the token is valid.</div>
+  </div>
+</div>
+
+<!-- S5 -->
+<div class="section" id="s5">
+  <div class="sec-hdr"><div class="sec-num">5</div><div><div class="sec-title">Authorization Code Flow</div><div class="sec-sub">The most important OAuth2 flow — used by all web apps and social logins</div></div></div>
+
+  <p>The Authorization Code Flow is the standard, most secure OAuth2 flow for web apps. It involves two steps: getting an authorization code, then exchanging it for tokens. The code is short-lived and single-use. Tokens are never exposed to the browser URL.</p>
+
+  <h2>Complete Step-by-Step Flow</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">User clicks "Login with Google"</div><div class="sdesc">Your app redirects user to Google's authorization endpoint.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Browser redirects to Google</div><div class="sdesc"><code>https://accounts.google.com/o/oauth2/auth?response_type=code&client_id=YOUR_CLIENT_ID&redirect_uri=https://yourapp.com/callback&scope=openid profile email&state=random_state_value</code></div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">User authenticates on Google</div><div class="sdesc">User enters Google credentials ON GOOGLE'S PAGE — your app never sees the password. Google verifies identity.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Google shows consent screen</div><div class="sdesc">"YourApp wants to access your profile and email. Allow?" — User clicks Allow.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">Google sends Authorization Code</div><div class="sdesc">Redirect to: <code>https://yourapp.com/callback?code=4/ABC123&state=random_state_value</code><br/>The code is short-lived (60 seconds), single-use, and safe to send via redirect.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">6</div><div class="scon"><div class="stitle">Your app exchanges code for tokens (server-to-server)</div><div class="sdesc">POST https://oauth2.googleapis.com/token with: code, client_id, client_secret, redirect_uri<br/>This happens backend-to-backend — user never sees the client_secret.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">7</div><div class="scon"><div class="stitle">Google returns tokens</div><div class="sdesc">{access_token: "ya29...", id_token: "eyJ...", expires_in: 3600, token_type: "Bearer"}</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">8</div><div class="scon"><div class="stitle">Your app fetches user info</div><div class="sdesc">GET https://www.googleapis.com/oauth2/v3/userinfo with Authorization: Bearer ya29...<br/>Returns: {sub: "123456", email: "john@gmail.com", name: "John", picture: "..."}</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">9</div><div class="scon"><div class="stitle">User logged into your app</div><div class="sdesc">Create/find user in your DB by email. Generate your own JWT. Redirect to dashboard.</div></div></div>
+  </div>
+
+  <h2>Why Authorization Code (Not Token Directly)?</h2>
+  <div class="grid2">
+    <div class="card red">
+      <div class="card-title">❌ If token came via redirect URL</div>
+      <p>URL: <code>/callback?token=ya29...</code><br/>Token visible in browser history, server logs, referrer headers, browser extensions. Too exposed.</p>
+    </div>
+    <div class="card green">
+      <div class="card-title">✅ Authorization Code approach</div>
+      <p>URL: <code>/callback?code=4/ABC...</code><br/>Code is short-lived (60 sec), single-use. Token exchange happens server-to-server with client_secret. Never exposed to browser.</p>
+    </div>
+  </div>
+
+  <h2>The state Parameter — CSRF Prevention</h2>
+  <p>The <span class="ic">state</span> parameter is a random value generated by your app and sent with the initial redirect. When Google redirects back with the authorization code, it includes the same state value. Your app verifies it matches. This prevents CSRF attacks on the OAuth2 callback endpoint — an attacker can't trick your app into processing a code they initiated.</p>
+</div>
+
+<!-- S6 -->
+<div class="section" id="s6">
+  <div class="sec-hdr"><div class="sec-num">6</div><div><div class="sec-title">OpenID Connect (OIDC)</div><div class="sec-sub">The identity layer that makes OAuth2 actually answer "Who is this user?"</div></div></div>
+
+  <h2>The Problem OAuth2 Doesn't Solve</h2>
+  <p>OAuth2 gives you an access token. You can call APIs with it. But the access token doesn't tell your app <strong>who the user is</strong>. Without OIDC, you'd have to call Google's userinfo endpoint every time you need the user's identity — slow and fragile.</p>
+
+  <h2>OIDC Adds the ID Token</h2>
+  <p>When you include the <span class="ic">openid</span> scope, the Authorization Server returns an additional <span class="ic">ID Token</span> — a JWT containing the user's identity directly.</p>
+
+  <div class="grid2">
+    <div class="card blue">
+      <div class="card-title">🎫 Access Token</div>
+      <ul style="margin:0; font-size:13px">
+        <li>Proves authorization to access APIs</li>
+        <li>Used in Authorization: Bearer header</li>
+        <li>Format: opaque string or JWT</li>
+        <li>Answers: "Can this app access resource X?"</li>
+        <li>Sent to Resource Servers</li>
+      </ul>
+    </div>
+    <div class="card purple">
+      <div class="card-title">🪪 ID Token (OIDC-specific)</div>
+      <ul style="margin:0; font-size:13px">
+        <li>Proves user identity</li>
+        <li>Always a JWT, readable by your app</li>
+        <li>Contains: sub, email, name, picture, iat, exp</li>
+        <li>Answers: "Who is this user?"</li>
+        <li>Used by your app — not sent to APIs</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>ID Token Payload Example</h2>
+  <pre><code><span class="cm">// Decoded ID Token payload (from Google OIDC)</span>
+{
+  <span class="st">"sub"</span>: <span class="st">"110169484474386276334"</span>, <span class="cm">// Google's unique user ID — immutable</span>
+  <span class="st">"email"</span>: <span class="st">"john@gmail.com"</span>,
+  <span class="st">"email_verified"</span>: <span class="kw">true</span>,
+  <span class="st">"name"</span>: <span class="st">"John Doe"</span>,
+  <span class="st">"picture"</span>: <span class="st">"https://lh3.googleusercontent.com/..."</span>,
+  <span class="st">"iss"</span>: <span class="st">"https://accounts.google.com"</span>, <span class="cm">// who issued this token</span>
+  <span class="st">"aud"</span>: <span class="st">"your-client-id.apps.googleusercontent.com"</span>, <span class="cm">// intended audience</span>
+  <span class="st">"iat"</span>: 1716998400,
+  <span class="st">"exp"</span>: 1717002000
+}</code></pre>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"What is the difference between OAuth2 and OpenID Connect?"</strong> — OAuth2 is an authorization framework — it defines how apps get permission to access resources. It doesn't define who the user is. OpenID Connect (OIDC) is an authentication layer built on top of OAuth2. It adds the ID Token — a signed JWT containing the user's verified identity (sub, email, name). OAuth2 says "app X can access resource Y." OIDC adds "and this is who user Z is." For social login, you need OIDC (include the openid scope).</p>
+  </div>
+</div>
+
+<!-- S7 -->
+<div class="section" id="s7">
+  <div class="sec-hdr"><div class="sec-num">7</div><div><div class="sec-title">Social Login Internally (Spring Security)</div><div class="sec-sub">How Spring handles the entire OAuth2 flow automatically</div></div></div>
+
+  <p>When you configure <span class="ic">oauth2Login()</span> in Spring Security, Spring handles the entire OAuth2 Authorization Code Flow automatically — redirects, code exchange, user info loading. You just configure credentials and map user attributes.</p>
+
+  <h2>Internal Filter — OAuth2LoginAuthenticationFilter</h2>
+  <p>Spring registers <span class="ic">OAuth2LoginAuthenticationFilter</span> which intercepts the callback URL (e.g., <span class="ic">/login/oauth2/code/google</span>) after Google redirects back with the authorization code.</p>
+
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">User hits /oauth2/authorization/google</div><div class="sdesc">Spring generates the Google authorization URL (with state, code_challenge if PKCE) and redirects the user.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Google redirects back to /login/oauth2/code/google?code=X&state=Y</div><div class="sdesc">OAuth2LoginAuthenticationFilter intercepts this URL.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">State validated</div><div class="sdesc">Spring verifies state matches what was stored in session/cookie before redirect.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Code exchanged for tokens (Spring does this)</div><div class="sdesc">Spring calls Google's token endpoint server-to-server with the code + client_id + client_secret.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">User info loaded</div><div class="sdesc">Spring calls Google's userinfo endpoint (or parses the ID Token). Returns name, email, sub.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">6</div><div class="scon"><div class="scon"><div class="stitle">OAuth2User created</div><div class="sdesc">Spring creates an OAuth2AuthenticationToken with the OAuth2User (containing all user attributes) and sets it in SecurityContextHolder.</div></div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">7</div><div class="scon"><div class="stitle">Success handler called</div><div class="sdesc">Your custom OAuth2AuthenticationSuccessHandler runs — create/find user in DB, issue your own JWT, redirect to frontend.</div></div></div>
+  </div>
+</div>
+
+<!-- S8 -->
+<div class="section" id="s8">
+  <div class="sec-hdr"><div class="sec-num">8</div><div><div class="sec-title">Spring Security OAuth2 Configuration</div><div class="sec-sub">Complete setup for Google social login in Spring Boot 3</div></div></div>
+
+  <h2>application.yml — Client Registration</h2>
+  <pre><code>spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}          <span class="cm"># from Google Console</span>
+            client-secret: ${GOOGLE_CLIENT_SECRET}  <span class="cm"># NEVER hardcode</span>
+            scope:
+              - openid
+              - profile
+              - email
+            redirect-uri: <span class="st">"{baseUrl}/login/oauth2/code/{registrationId}"</span>
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/auth
+            token-uri: https://oauth2.googleapis.com/token
+            user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo
+            user-name-attribute: sub  <span class="cm"># which claim to use as username</span></code></pre>
+
+  <div class="alert info">
+    <span class="alert-icon">📌</span>
+    <div><strong>Spring Boot auto-configures Google:</strong> For common providers (google, github, facebook), Spring Boot has built-in defaults for authorization-uri, token-uri, and user-info-uri. You only need client-id and client-secret. The provider block above is shown for learning — you can omit it for Google.</div>
+  </div>
+
+  <h2>SecurityConfig — oauth2Login()</h2>
+  <pre><code><span class="an">@Configuration</span>
+<span class="an">@EnableWebSecurity</span>
+<span class="kw">public class</span> <span class="cl">SecurityConfig</span> {
+
+    <span class="kw">private final</span> <span class="cl">OAuth2AuthenticationSuccessHandler</span> successHandler;
+    <span class="kw">private final</span> <span class="cl">JwtAuthFilter</span> jwtAuthFilter;
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">filterChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+        <span class="kw">return</span> http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(<span class="cl">SessionCreationPolicy</span>.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(<span class="st">"/api/auth/**"</span>, <span class="st">"/oauth2/**"</span>, <span class="st">"/login/**"</span>).permitAll()
+                .anyRequest().authenticated()
+            )
+            .oauth2Login(oauth2 -> oauth2
+                .successHandler(successHandler)  <span class="cm">// your custom handler</span>
+                .failureHandler((req, res, ex) -> {
+                    res.sendError(401, <span class="st">"OAuth2 login failed"</span>);
+                })
+            )
+            .addFilterBefore(jwtAuthFilter, <span class="cl">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+            .build();
+    }
+}</code></pre>
+
+  <h2>Custom Success Handler — Issue Your Own JWT</h2>
+  <pre><code><span class="an">@Component</span>
+<span class="kw">public class</span> <span class="cl">OAuth2AuthenticationSuccessHandler</span>
+        <span class="kw">implements</span> <span class="cl">AuthenticationSuccessHandler</span> {
+
+    <span class="kw">private final</span> <span class="cl">UserRepository</span> userRepo;
+    <span class="kw">private final</span> <span class="cl">JwtUtil</span> jwtUtil;
+
+    <span class="an">@Override</span>
+    <span class="kw">public void</span> <span class="fn">onAuthenticationSuccess</span>(
+            <span class="cl">HttpServletRequest</span> request,
+            <span class="cl">HttpServletResponse</span> response,
+            <span class="cl">Authentication</span> authentication) <span class="kw">throws</span> <span class="cl">IOException</span> {
+
+        <span class="cl">OAuth2AuthenticationToken</span> oauthToken =
+            (<span class="cl">OAuth2AuthenticationToken</span>) authentication;
+        <span class="cl">OAuth2User</span> oauthUser = oauthToken.getPrincipal();
+
+        <span class="cm">// Extract Google user info</span>
+        String email = oauthUser.getAttribute(<span class="st">"email"</span>);
+        String name = oauthUser.getAttribute(<span class="st">"name"</span>);
+
+        <span class="cm">// Create or find user in YOUR database</span>
+        <span class="cl">User</span> user = userRepo.findByEmail(email)
+            .orElseGet(() -> <span class="fn">createUser</span>(email, name));
+
+        <span class="cm">// Issue YOUR OWN JWT</span>
+        String token = jwtUtil.generateToken(email, user.getRole().name(), user.getId());
+
+        <span class="cm">// For SPA: redirect to frontend with token in URL (or use secure cookie)</span>
+        response.sendRedirect(<span class="st">"http://localhost:3000/auth/callback?token="</span> + token);
+    }
+}</code></pre>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>Why generate your own JWT after OAuth2?</strong> Google's access token is for accessing Google APIs — not your app's APIs. You need to issue your own JWT (signed with YOUR secret key) that your Spring Security JWT filter can validate. The OAuth2 token is only used to get the user's identity during the login process.</div>
+  </div>
+</div>
+
+<!-- S9 -->
+<div class="section" id="s9">
+  <div class="sec-hdr"><div class="sec-num">9</div><div><div class="sec-title">Resource Server & Authorization Server</div><div class="sec-sub">Enterprise architecture — when YOUR Spring Boot app validates OAuth2 tokens</div></div></div>
+
+  <h2>The Enterprise Pattern</h2>
+  <p>In microservices, you often have a dedicated <strong>Authorization Server</strong> (Keycloak, Auth0, Okta, your own Spring Authorization Server) that issues tokens. Your Spring Boot microservices are <strong>Resource Servers</strong> — they validate incoming tokens but never issue them.</p>
+
+  <div class="flow">
+    <div class="fb blue">User/Client<br/><small>logs in</small></div>
+    <div class="fa">→</div>
+    <div class="fb orange">Authorization Server<br/><small>Keycloak / Auth0</small></div>
+    <div class="fa">→ issues JWT to</div>
+    <div class="fb purple">Client App<br/><small>Frontend / Mobile</small></div>
+    <div class="fa">→ calls with token</div>
+    <div class="fb green">Resource Server<br/><small>Your Spring Boot API</small></div>
+  </div>
+
+  <h2>Resource Server Configuration</h2>
+  <pre><code><span class="cm">// application.yml — tell Spring where to validate tokens from</span>
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://accounts.google.com  <span class="cm"># or your Keycloak URL</span>
+          <span class="cm"># Spring fetches JWKs (public keys) from the issuer automatically</span></code></pre>
+
+  <pre><code><span class="cm">// SecurityConfig — configure as Resource Server</span>
+<span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">resourceServerChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers(<span class="st">"/public/**"</span>).permitAll()
+            .anyRequest().authenticated()
+        )
+        .oauth2ResourceServer(oauth2 -> oauth2
+            .jwt(jwt -> jwt
+                .jwtAuthenticationConverter(<span class="fn">jwtAuthConverter</span>()) <span class="cm">// extract roles from token</span>
+            )
+        )
+        .build();
+}
+
+<span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">JwtAuthenticationConverter</span> <span class="fn">jwtAuthConverter</span>() {
+    <span class="cl">JwtGrantedAuthoritiesConverter</span> converter = <span class="kw">new</span> <span class="cl">JwtGrantedAuthoritiesConverter</span>();
+    converter.setAuthoritiesClaimName(<span class="st">"roles"</span>); <span class="cm">// which JWT claim has roles</span>
+    converter.setAuthorityPrefix(<span class="st">"ROLE_"</span>);
+    <span class="cl">JwtAuthenticationConverter</span> jwtConverter = <span class="kw">new</span> <span class="cl">JwtAuthenticationConverter</span>();
+    jwtConverter.setJwtGrantedAuthoritiesConverter(converter);
+    <span class="kw">return</span> jwtConverter;
+}</code></pre>
+
+  <div class="alert success">
+    <span class="alert-icon">✅</span>
+    <div><strong>Spring Resource Server auto-validates:</strong> With issuer-uri configured, Spring Security automatically fetches the Authorization Server's public keys (JWK Set URI), validates JWT signatures, checks expiry, validates issuer (iss) and audience (aud) claims. You write zero validation code.</div>
+  </div>
+</div>
+
+<!-- S10 -->
+<div class="section" id="s10">
+  <div class="sec-hdr"><div class="sec-num">10</div><div><div class="sec-title">Token Validation in OAuth2 Systems</div><div class="sec-sub">How Resource Servers verify tokens — JWK Sets and asymmetric cryptography</div></div></div>
+
+  <h2>Symmetric vs Asymmetric Signing</h2>
+  <table>
+    <tr><th>Type</th><th>Algorithm</th><th>Signing Key</th><th>Verification Key</th><th>Use case</th></tr>
+    <tr><td>Symmetric</td><td>HS256</td><td>Secret key</td><td>Same secret key</td><td>Your own JWT (Part 3)</td></tr>
+    <tr><td>Asymmetric</td><td>RS256</td><td>Private key (Auth Server)</td><td>Public key (Resource Server)</td><td>OAuth2 / enterprise systems</td></tr>
+  </table>
+
+  <h2>Why OAuth2 Uses Asymmetric Keys (RS256)</h2>
+  <p>In OAuth2, the Authorization Server signs tokens with a <strong>private key</strong>. Resource Servers verify with the corresponding <strong>public key</strong>. This is secure because: (1) the private key never leaves the Authorization Server, (2) Resource Servers only need the public key — even if leaked, it can only verify, not create tokens, (3) many Resource Servers can verify without any shared secret.</p>
+
+  <h2>JWK Set (JWKS) — Public Key Discovery</h2>
+  <p>The Authorization Server publishes its public keys at a well-known URL: <span class="ic">https://accounts.google.com/.well-known/jwks.json</span>. Resource Servers fetch these keys and use them to verify token signatures. Spring Security does this automatically with <span class="ic">issuer-uri</span> configuration.</p>
+
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">Resource Server starts up</div><div class="sdesc">Fetches JWKS (public keys) from https://accounts.google.com/.well-known/jwks.json and caches them.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Request arrives with Bearer token</div><div class="sdesc">Authorization: Bearer eyJ... (an OAuth2/Google access token, RS256 signed)</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">Validate signature</div><div class="sdesc">Use cached public key matching the kid (key ID) in the token header to verify RS256 signature.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Validate claims</div><div class="sdesc">Check: iss (correct issuer?), aud (is this token meant for us?), exp (not expired?)</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5</div><div class="scon"><div class="stitle">Authentication populated</div><div class="sdesc">JwtAuthenticationToken created with claims from the token. SecurityContext set. Request proceeds.</div></div></div>
+  </div>
+</div>
+
+<!-- S11 -->
+<div class="section" id="s11">
+  <div class="sec-hdr"><div class="sec-num">11</div><div><div class="sec-title">Complete OAuth2 End-to-End Flow</div><div class="sec-sub">All 11 steps from "Login with Google" to "User is logged in your app"</div></div></div>
+
+  <div class="alert success">
+    <span class="alert-icon">🗺️</span>
+    <div>This is the complete picture — combining Authorization Code Flow + Spring Security's internal handling + your custom success handler.</div>
+  </div>
+
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin:16px 0;">
+    <div style="display:flex;flex-direction:column;gap:0;">
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.15);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:220px;text-align:center;">User: "Login with Google"<br/><span style="font-size:11px;font-weight:400">GET /oauth2/authorization/google</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 1: Spring generates the Google auth URL and redirects</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(210,153,34,.1);border:2px solid var(--orange);border-radius:8px;padding:9px 16px;color:var(--orange);font-weight:700;font-size:13px;min-width:220px;text-align:center;">Google Auth Page<br/><span style="font-size:11px;font-weight:400">User logs in + consents</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Steps 2-4: User authenticates on Google, consent screen shown</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(210,153,34,.1);border:2px solid var(--orange);border-radius:8px;padding:9px 16px;color:var(--orange);font-weight:700;font-size:13px;min-width:220px;text-align:center;">Redirect: /login/oauth2/code/google<br/><span style="font-size:11px;font-weight:400">?code=4/ABC&state=XYZ</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 5: Google sends short-lived authorization code to your callback URL</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(188,140,255,.1);border:2px solid var(--purple);border-radius:8px;padding:9px 16px;color:var(--purple);font-weight:700;font-size:13px;min-width:220px;text-align:center;">OAuth2LoginAuthenticationFilter<br/><span style="font-size:11px;font-weight:400">Intercepts callback URL</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Spring's filter validates state, exchanges code for tokens (Step 6-7)</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.1);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:220px;text-align:center;">Token Exchange (server-to-server)<br/><span style="font-size:11px;font-weight:400">Gets access_token + id_token</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Spring calls Google token endpoint with code + client_id + client_secret</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(63,185,80,.1);border:2px solid var(--green);border-radius:8px;padding:9px 16px;color:var(--green);font-weight:700;font-size:13px;min-width:220px;text-align:center;">User Info Loaded<br/><span style="font-size:11px;font-weight:400">email, name, sub from OIDC</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 8: Spring parses ID Token or calls userinfo endpoint</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(227,179,65,.1);border:2px solid var(--yellow);border-radius:8px;padding:9px 16px;color:var(--yellow);font-weight:700;font-size:13px;min-width:220px;text-align:center;">Your Success Handler<br/><span style="font-size:11px;font-weight:400">Create/find user in your DB</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Step 9: Your code runs — upsert user, issue YOUR JWT</div>
+      </div>
+      <div style="margin-left:110px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:rgba(57,211,83,.15);border:2px solid var(--cyan);border-radius:8px;padding:9px 16px;color:var(--cyan);font-weight:700;font-size:13px;min-width:220px;text-align:center;">Frontend: /auth/callback?token=...<br/><span style="font-size:11px;font-weight:400">User is now logged in your app</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Steps 10-11: YOUR JWT issued, user redirected to app. Google token no longer used.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S12 -->
+<div class="section" id="s12">
+  <div class="sec-hdr"><div class="sec-num">12</div><div><div class="sec-title">OAuth2 Security Risks & Best Practices</div><div class="sec-sub">Common OAuth2 vulnerabilities and how to prevent them</div></div></div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 1: Open Redirect — Redirect URI Manipulation</div>
+    <p>Attacker modifies the redirect_uri to point to their server: <code>?redirect_uri=https://evil.com/steal</code>. Authorization server sends the code to evil.com. Attacker exchanges code for tokens. <strong>Defense:</strong> Register exact allowed redirect URIs in the Authorization Server. Any deviation → reject. Never use wildcard redirect URIs.</p>
+  </div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 2: State Parameter Missing → CSRF on OAuth2 Callback</div>
+    <p>Without the state parameter, an attacker can trick a victim into using an attacker-controlled authorization code. <strong>Defense:</strong> Always generate and validate a random state parameter. Spring Security does this automatically — never disable it.</p>
+  </div>
+
+  <div class="card red">
+    <div class="card-title">🔴 Risk 3: Client Secret Exposed</div>
+    <p>Hardcoding client_secret in source code and committing to Git → secret is compromised. <strong>Defense:</strong> Use environment variables. Rotate secrets immediately if leaked. Never commit secrets to version control.</p>
+  </div>
+
+  <div class="card orange">
+    <div class="card-title">🟡 Risk 4: PKCE — For Public Clients</div>
+    <p>Mobile apps and SPAs can't securely store a client_secret. <strong>PKCE (Proof Key for Code Exchange)</strong> replaces client_secret with a cryptographic challenge-response. The app generates a code_verifier (random), sends code_challenge (hash of verifier) with the auth request, and sends the verifier during token exchange. Server verifies the pair. Spring Security 6 supports PKCE automatically.</p>
+  </div>
+
+  <div class="card orange">
+    <div class="card-title">🟡 Risk 5: Token Passed in URL Fragment</div>
+    <p>Passing access tokens in URL query strings (?token=...) puts them in browser history, server logs, and referrer headers. The Authorization Code Flow specifically avoids this — codes in URLs are short-lived and single-use. Actual tokens should be in response bodies or cookies only.</p>
+  </div>
+
+  <h2>Best Practices Summary</h2>
+  <table>
+    <tr><th>Practice</th><th>Why</th></tr>
+    <tr><td>Register exact redirect URIs</td><td>Prevents open redirect attacks with stolen codes</td></tr>
+    <tr><td>Always validate state parameter</td><td>Prevents CSRF on OAuth2 callback</td></tr>
+    <tr><td>Client secrets in environment variables</td><td>Prevents secret exposure via source code</td></tr>
+    <tr><td>Use PKCE for mobile/SPA</td><td>Replaces client_secret for public clients</td></tr>
+    <tr><td>HTTPS everywhere</td><td>Prevents code/token interception in transit</td></tr>
+    <tr><td>Short access token lifetime</td><td>Limits damage if token is compromised</td></tr>
+    <tr><td>Issue your own JWT after OAuth2 login</td><td>Decouples your app from Google's token lifecycle</td></tr>
+  </table>
+</div>
+
+<!-- INTERVIEW -->
+<div class="section" id="interview">
+  <div class="sec-hdr"><div class="sec-num">🎯</div><div><div class="sec-title">Top 10 Interview Questions</div><div class="sec-sub">OAuth2 questions that show architectural understanding, not just definition recall</div></div></div>
+
+  <details>
+    <summary>Q1. What is OAuth2 and what problem does it solve?</summary>
+    <div class="dbody"><p><strong>Answer:</strong> OAuth2 is an authorization delegation framework. Before OAuth2, third-party apps needed your actual password to access your data on other services — giving full account access, no revocation possible, and requiring the third-party to store your credentials. OAuth2 introduced delegated access via tokens: the user authenticates directly with the original service (e.g., Google), approves specific scopes, and the third-party gets a limited access token — no password sharing, scoped access, revocable anytime.</p></div>
+  </details>
+
+  <details>
+    <summary>Q2. What is the difference between OAuth2 and OpenID Connect?</summary>
+    <div class="dbody"><p><strong>OAuth2:</strong> Authorization framework — "can this app access resource Y on behalf of user X?" Issues access tokens for API access. Doesn't define who the user is.</p><p><strong>OpenID Connect (OIDC):</strong> Authentication layer built on top of OAuth2. Adds the ID Token — a signed JWT containing the user's identity (sub, email, name). Answers "who is this user?" Required scope: openid. Used for social login and SSO.</p><p>Summary: OAuth2 = authorization. OIDC = authentication. For "Login with Google," you use OIDC.</p></div>
+  </details>
+
+  <details>
+    <summary>Q3. Explain the OAuth2 Authorization Code Flow step by step.</summary>
+    <div class="dbody"><ol><li>User clicks "Login with Google" → redirect to Google with client_id, redirect_uri, scope, state</li><li>User authenticates on Google (password never leaves Google)</li><li>User approves consent screen</li><li>Google redirects to your callback with authorization code + state</li><li>Your backend validates state, exchanges code for tokens (server-to-server with client_secret)</li><li>Google returns access_token + id_token</li><li>You parse user identity from ID Token</li><li>Create/find user in your DB, issue your own JWT</li><li>Redirect frontend with your JWT</li></ol></div>
+  </details>
+
+  <details>
+    <summary>Q4. Why use Authorization Code instead of returning tokens directly in the redirect?</summary>
+    <div class="dbody"><p>Redirect URLs appear in browser history, server logs, and referrer headers — visible to many systems. An authorization code in the URL is short-lived (60 seconds), single-use, and useless without the client_secret. Actual tokens are exchanged server-to-server (backend to Google's token endpoint) using the client_secret — never exposed in URLs. This two-step approach keeps tokens out of browser-accessible locations.</p></div>
+  </details>
+
+  <details>
+    <summary>Q5. What are the four OAuth2 roles?</summary>
+    <div class="dbody"><p><strong>Resource Owner:</strong> The user who owns the data and grants access.</p><p><strong>Client:</strong> The application requesting access (your Spring Boot app).</p><p><strong>Authorization Server:</strong> Authenticates the user and issues tokens (Google Accounts, Keycloak, Auth0).</p><p><strong>Resource Server:</strong> Holds protected resources, validates access tokens (Google Calendar API, your Spring Boot API).</p></div>
+  </details>
+
+  <details>
+    <summary>Q6. What is a scope in OAuth2?</summary>
+    <div class="dbody"><p>A scope defines the specific permissions being requested. Instead of full account access, apps request only what they need: <code>openid profile email</code> for login; <code>https://www.googleapis.com/auth/calendar.readonly</code> for calendar read access. Scopes are shown on the consent screen — users approve specific scopes. The issued access token is then limited to those approved scopes. Least privilege principle — request minimum needed.</p></div>
+  </details>
+
+  <details>
+    <summary>Q7. Why do you issue your own JWT after OAuth2 login instead of using Google's access token?</summary>
+    <div class="dbody"><p>Google's access token is issued to call Google APIs — it's validated by Google's servers. Your Spring Boot API uses your own JWT secret for validation. Using Google's token in your API would require your API to call Google on every request to validate it (slow, network dependency). Issuing your own JWT: (1) validated locally with your secret (fast), (2) contains roles specific to your app (not Google's), (3) has your own expiry policy, (4) makes your app independent of Google's token lifecycle.</p></div>
+  </details>
+
+  <details>
+    <summary>Q8. What is the difference between the access token and the ID token in OIDC?</summary>
+    <div class="dbody"><p><strong>Access Token:</strong> Authorization credential for calling APIs. Sent in Authorization header. Your app uses it to call Google's APIs (userinfo, calendar, etc.). Format may be opaque or JWT.</p><p><strong>ID Token:</strong> Identity credential — always a JWT. Contains user identity claims (sub, email, name, picture). Used by your app to know WHO the user is without calling userinfo endpoint. Not meant to be sent to APIs — it's for your app's consumption only.</p></div>
+  </details>
+
+  <details>
+    <summary>Q9. What is a Resource Server in Spring Security and how does it validate OAuth2 tokens?</summary>
+    <div class="dbody"><p>A Resource Server is a Spring Boot API that validates OAuth2 tokens from an external Authorization Server. Configure with <code>.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))</code> and <code>spring.security.oauth2.resourceserver.jwt.issuer-uri</code>. Spring automatically fetches the Authorization Server's public keys (JWK Set from .well-known/jwks.json), validates RS256 signatures, checks iss/aud/exp claims. You write zero token validation code — Spring handles it all.</p></div>
+  </details>
+
+  <details>
+    <summary>Q10. What is PKCE and when is it needed?</summary>
+    <div class="dbody"><p>PKCE (Proof Key for Code Exchange) is used when the client can't securely store a client_secret — mobile apps and SPAs. The flow: app generates a random code_verifier, sends code_challenge (SHA256 hash of verifier) with the auth request, then sends the original code_verifier during token exchange. Auth server verifies the pair. This prevents code interception attacks where an attacker steals the authorization code — they can't exchange it without the code_verifier that only the legitimate app knows. Spring Security 6 supports PKCE automatically for public clients.</p></div>
+  </details>
+</div>
+
+<!-- QUIZ -->
+<div class="section" id="quiz">
+  <div class="sec-hdr"><div class="sec-num">📝</div><div><div class="sec-title">20 Quiz Questions</div><div class="sec-sub">OAuth2 and social login — click to reveal answers</div></div></div>
+
+  <details><summary><span class="qnum">Q1</span> In OAuth2, which role owns the data and grants access?</summary><div class="dbody"><strong>Answer: Resource Owner.</strong> The user who has a Google account and decides to grant YourApp access to their profile/email.</div></details>
+
+  <details><summary><span class="qnum">Q2</span> Is OAuth2 an authentication protocol or an authorization protocol?</summary><div class="dbody"><strong>Answer: Authorization.</strong> OAuth2 handles delegated access (authorization). For authentication (identity), you need OpenID Connect (OIDC), which is built on top of OAuth2.</div></details>
+
+  <details><summary><span class="qnum">Q3</span> What scope must be included to get an ID Token from Google?</summary><div class="dbody"><strong>Answer: openid.</strong> This is the OIDC trigger scope. Without it, you only get an access token. With openid + profile + email, you get an ID Token with user identity plus access to profile and email info.</div></details>
+
+  <details><summary><span class="qnum">Q4</span> Why is the authorization code (not the access token) sent via URL redirect?</summary><div class="dbody"><strong>Answer:</strong> The code is short-lived (60 sec) and single-use — safe for URL exposure. The actual token exchange happens server-to-server using the client_secret. Putting tokens in redirect URLs would expose them in browser history and server logs.</div></details>
+
+  <details><summary><span class="qnum">Q5</span> What does the state parameter in the OAuth2 request prevent?</summary><div class="dbody"><strong>Answer: CSRF attacks on the OAuth2 callback.</strong> The state is a random value stored by your app. When the callback arrives, state must match. An attacker can't inject a forged callback because they don't know your state value. Spring Security generates and validates this automatically.</div></details>
+
+  <details><summary><span class="qnum">Q6</span> True or False: The client_secret is sent to the browser during OAuth2 login.</summary><div class="dbody"><strong>Answer: FALSE.</strong> The client_secret is only used in server-to-server token exchange (your backend calling Google's token endpoint). It never goes to the browser. Exposing it would allow anyone to exchange codes for tokens.</div></details>
+
+  <details><summary><span class="qnum">Q7</span> What Spring Security annotation/config enables OAuth2 login?</summary><div class="dbody"><strong>Answer: .oauth2Login()</strong> in the SecurityFilterChain configuration. Combined with spring.security.oauth2.client.registration in application.yml.</div></details>
+
+  <details><summary><span class="qnum">Q8</span> In Spring Security, which filter intercepts the OAuth2 callback URL?</summary><div class="dbody"><strong>Answer: OAuth2LoginAuthenticationFilter.</strong> It intercepts the redirect URI (e.g., /login/oauth2/code/google), validates state, exchanges code for tokens, loads user info, and creates the OAuth2AuthenticationToken.</div></details>
+
+  <details><summary><span class="qnum">Q9</span> Why is RS256 (asymmetric) preferred over HS256 (symmetric) for OAuth2 tokens?</summary><div class="dbody"><strong>Answer:</strong> In OAuth2, multiple Resource Servers need to validate tokens issued by one Authorization Server. With HS256, all servers need the same secret key — a security risk to distribute. With RS256, only the Auth Server has the private key; Resource Servers use the public key (safely distributable). Resource Servers can validate without ever getting the signing key.</div></details>
+
+  <details><summary><span class="qnum">Q10</span> What URL pattern does Spring Security use by default for OAuth2 callbacks?</summary><div class="dbody"><strong>Answer: /login/oauth2/code/{registrationId}</strong> — e.g., /login/oauth2/code/google. This must be registered as an authorized redirect URI in your Google Console.</div></details>
+
+  <details><summary><span class="qnum">Q11</span> True or False: After OAuth2 login, you should use Google's access token for your own Spring Boot API calls.</summary><div class="dbody"><strong>Answer: FALSE.</strong> Google's access token is for calling Google APIs. Issue your own JWT (signed with your secret) after OAuth2 login. Your API validates your JWT locally — no dependency on Google's token lifecycle or validation API.</div></details>
+
+  <details><summary><span class="qnum">Q12</span> What is JWK Set (JWKS) and how does a Resource Server use it?</summary><div class="dbody"><strong>Answer:</strong> JWK Set is a JSON document at a well-known URL (e.g., .well-known/jwks.json) containing the Authorization Server's public keys. Resource Servers fetch and cache these keys at startup, then use them to verify RS256 JWT signatures on every request. Spring Security fetches JWKS automatically when you configure issuer-uri.</div></details>
+
+  <details><summary><span class="qnum">Q13</span> What claims does an OIDC ID Token contain that an OAuth2 access token typically doesn't?</summary><div class="dbody"><strong>Answer:</strong> ID Token contains identity claims: sub (unique user ID), email, email_verified, name, picture, iss (issuer), aud (audience intended for). Access tokens typically have: scope, exp, iat, and client-specific claims — but not necessarily user identity details.</div></details>
+
+  <details><summary><span class="qnum">Q14</span> What happens when an OAuth2 authorization code is intercepted by an attacker?</summary><div class="dbody"><strong>Answer:</strong> Without PKCE: attacker can exchange the code for tokens using the same client_id (if client_secret is known or app is public). With PKCE: attacker still needs the original code_verifier (random secret generated by the legitimate client) to exchange the code. They don't have it → exchange fails. This is exactly why PKCE was invented for public clients.</div></details>
+
+  <details><summary><span class="qnum">Q15</span> What should the redirect_uri registered in Google Console look like for local development?</summary><div class="dbody"><strong>Answer: http://localhost:8080/login/oauth2/code/google</strong> (for Spring Boot default port). Must exactly match what's sent in the authorization request. Google rejects redirect URIs not registered in the console.</div></details>
+
+  <details><summary><span class="qnum">Q16</span> True or False: OAuth2 scopes can be revoked by the user without changing their password.</summary><div class="dbody"><strong>Answer: TRUE.</strong> This is one of OAuth2's key benefits. Users can visit Google's account settings, see all apps with access, and revoke specific apps' access — without affecting their Google password. The access token is simply invalidated.</div></details>
+
+  <details><summary><span class="qnum">Q17</span> In your Spring Boot Security config, which URLs should be permitted for OAuth2 to work?</summary><div class="dbody"><strong>Answer:</strong> <code>/oauth2/**</code> (authorization redirects) and <code>/login/**</code> (callback URLs and Spring's default login processing). Without permitAll() on these, Spring Security blocks the OAuth2 flow before it can proceed.</div></details>
+
+  <details><summary><span class="qnum">Q18</span> What sub claim in the Google ID Token represents?</summary><div class="dbody"><strong>Answer: The user's unique, stable identifier at Google.</strong> It's a numeric string that never changes, even if the user changes their email. Best practice: use sub (not email) as the primary key linking your user to their Google account — email can change.</div></details>
+
+  <details><summary><span class="qnum">Q19</span> What Spring Security configuration enables a Resource Server to validate JWT tokens?</summary><div class="dbody"><strong>Answer:</strong> <code>.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))</code> in SecurityFilterChain, plus <code>spring.security.oauth2.resourceserver.jwt.issuer-uri=https://auth-server-url</code> in application.yml. Spring fetches JWKS, validates signatures, and populates SecurityContext automatically.</div></details>
+
+  <details><summary><span class="qnum">Q20</span> Why might you store the Google sub claim instead of email in your database?</summary><div class="dbody"><strong>Answer:</strong> Email addresses can change. A Google user can change their Gmail address. The sub claim (Google's unique user ID) is immutable — it never changes for a given Google account. Using sub as the foreign key ensures your user record stays linked to the correct Google account even after an email change.</div></details>
+</div>
+
+<!-- MEMORY -->
+<div class="section" id="memory">
+  <div class="sec-hdr"><div class="sec-num">🧠</div><div><div class="sec-title">Never Forget These</div><div class="sec-sub">OAuth2 memory tricks that make enterprise authentication click</div></div></div>
+
+  <div class="mem"><div class="trick">🗝️ OAuth2 = valet key, not master key. Delegates access, never shares passwords.</div><div class="exp">Third-party gets a limited, revocable token. Never your actual credentials. That's the whole point of OAuth2.</div></div>
+  <div class="mem"><div class="trick">🪪 OAuth2 = authorization. OIDC = authentication. Include "openid" scope to get ID Token.</div><div class="exp">OAuth2 answers "can app X access Y?" OIDC adds "who is the user?" For social login, you need OIDC (openid scope).</div></div>
+  <div class="mem"><div class="trick">👤🔐📦📱 4 roles: Resource Owner, Auth Server, Resource Server, Client.</div><div class="exp">User owns data. Google authenticates. Your API serves data. Your app requests access. One sentence covers OAuth2 architecture.</div></div>
+  <div class="mem"><div class="trick">📜 Authorization Code = temporary proof. Exchanged server-to-server for real tokens.</div><div class="exp">Code in URL = safe (short-lived, single-use). Token in URL = dangerous (long-lived, multi-use). Two-step design keeps tokens out of URLs.</div></div>
+  <div class="mem"><div class="trick">🎫 Access Token = accesses APIs. ID Token = tells you WHO the user is.</div><div class="exp">Access token → Authorization header for resource servers. ID Token → read in your app to get email/name. Never send ID Token to APIs.</div></div>
+  <div class="mem"><div class="trick">🔀 state = anti-CSRF for OAuth2. Always validate it matches on callback.</div><div class="exp">Spring Security generates and validates state automatically. Never disable it.</div></div>
+  <div class="mem"><div class="trick">🔑 After OAuth2 login → issue YOUR OWN JWT. Don't use Google's token for your API.</div><div class="exp">Google's token = for Google APIs. Your JWT = for your APIs. Two different tokens, two different purposes.</div></div>
+  <div class="mem"><div class="trick">🌐 Resource Server = your API that validates tokens. Auth Server = Keycloak/Google that issues tokens.</div><div class="exp">Auth Server has private key → signs tokens. Resource Server has public key → verifies signatures. They never share secrets.</div></div>
+  <div class="mem"><div class="trick">🔏 RS256 (asymmetric) for OAuth2. HS256 (symmetric) for your own JWT.</div><div class="exp">Many Resource Servers need the same verification key → public key is safe to share. Your own JWT → symmetric key shared only internally.</div></div>
+  <div class="mem"><div class="trick">📌 Register exact redirect_uri. Wildcards = open redirect vulnerability.</div><div class="exp">Any deviation in redirect_uri → authorization server rejects. This prevents attackers from pointing the redirect at their servers.</div></div>
+
+  <div style="margin-top:28px">
+    <h2>OAuth2 Quick Reference</h2>
+    <div class="card blue" style="font-size:14px;line-height:2.1">
+      <p>🔐 <strong>Auth Server:</strong> accounts.google.com — issues tokens</p>
+      <p>📦 <strong>Resource Server:</strong> Your Spring Boot API or Google Calendar API</p>
+      <p>🎫 <strong>Access Token:</strong> For calling APIs (Authorization: Bearer header)</p>
+      <p>🪪 <strong>ID Token:</strong> JWT with user identity (parse it, don't send it to APIs)</p>
+      <p>📜 <strong>Auth Code:</strong> Short-lived, single-use, safe in URL, exchanged for tokens</p>
+      <p>🔀 <strong>state:</strong> CSRF prevention — generate before, validate after callback</p>
+      <p>🎯 <strong>scope openid:</strong> Required for OIDC / ID Token</p>
+      <p>🗝️ <strong>After login:</strong> Issue YOUR JWT → authenticate with your own filter</p>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:40px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p>Spring Security Part 6 — OAuth2, Social Login & Enterprise Authentication Complete ✅</p>
+  <p style="margin-top:8px;font-size:13px">🎓 Full Series Complete: Part 0 Foundations → Part 1 Auth Flow → Part 2 Config → Part 3 JWT → Part 4 Authorization → Part 5 Web Attacks → Part 6 OAuth2</p>
+</div>
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll',()=>{const d=document.documentElement,t=d.scrollTop||document.body.scrollTop;document.getElementById('pb').style.width=(t/(d.scrollHeight-d.clientHeight)*100)+'%';});
+  document.querySelectorAll('.section[id]').forEach(s=>{new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.getAttribute('href')==='#'+x.target.id));});},{threshold:.3}).observe(s);});
+</script>
+</body>
+</html>
+

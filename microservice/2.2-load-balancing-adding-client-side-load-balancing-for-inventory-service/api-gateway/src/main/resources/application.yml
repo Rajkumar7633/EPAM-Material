@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      # ───────────────────────────────────────────────────────────────────────
+      # Route definitions
+      # Each route:
+      #   id        — unique identifier for the route
+      #   uri       — downstream service (lb:// resolves via Eureka)
+      #   predicates— conditions a request must satisfy to match this route
+      #   filters   — transformations applied before forwarding
+      # ───────────────────────────────────────────────────────────────────────
+      routes:
+        # Route 1: ProductService
+        # Requests to /product-service/** are forwarded to product-service.
+        # StripPrefix=1 removes the /product-service prefix so the downstream
+        # service receives the original path (e.g. /products, /products/1).
+        - id: product-service
+          uri: lb://product-service
+          predicates:
+            - Path=/product-service/**
+          filters:
+            - StripPrefix=1
+
+        # Route 2: InventoryService
+        # Requests to /inventory-service/** are forwarded to inventory-service.
+        # StripPrefix=1 removes the /inventory-service prefix so the downstream
+        # service receives the original path (e.g. /inventory, /inventory/1).
+        - id: inventory-service
+          uri: lb://inventory-service
+          predicates:
+            - Path=/inventory-service/**
+          filters:
+            - StripPrefix=1
+
+server:
+  port: 8082
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Eureka Client Configuration
+# Registers the gateway with Eureka so lb:// URIs are resolved dynamically.
+# ─────────────────────────────────────────────────────────────────────────────
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+logging:
+  level:
+    com.epam.gateway: INFO
+    org.springframework.cloud.gateway: INFO

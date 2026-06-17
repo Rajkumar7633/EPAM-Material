@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agentic-ai
+
+  ai:
+    openai:
+
+      api-key: ${OPENROUTER_API_KEY}
+
+
+      base-url: https://openrouter.ai/api/v1
+
+
+      default-headers:
+        Authorization: Bearer ${OPENROUTER_API_KEY}
+        HTTP-Referer: http://localhost:8080
+        X-Title: Spring-Agentic-AI
+
+      chat:
+        options:
+
+          model: openai/gpt-4o-mini
+          temperature: 0.2
+          max-tokens: 500
+
+    retry:
+      enabled: false

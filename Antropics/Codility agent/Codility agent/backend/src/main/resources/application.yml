@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: codeval-backend
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/codeval
+    username: codeval
+    password: Raj@1234
+    driver-class-name: org.postgresql.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 20
+    show-sql: false
+    open-in-view: false
+  
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  compression:
+    enabled: true
+    min-response-size: 1024
+
+logging:
+  level:
+    root: INFO
+    com.codeval: DEBUG
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+jwt:
+  secret: ${JWT_SECRET:your-secret-key-change-in-production}
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+app:
+  name: CodEval
+  version: 1.0.0
+  ai:
+    provider: ${AGENT_LLM_PROVIDER:epam}
+    epam-dial-endpoint: ${EPAM_DIAL_ENDPOINT:}
+    epam-dial-api-key: ${EPAM_DIAL_API_KEY:}
+  mail:
+    from: noreply@codeval.com
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:3001
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: '*'
+    allow-credentials: true
+
+execution:
+  timeout-seconds: 30
+  memory-limit-mb: 512
+  max-output-size-kb: 1024

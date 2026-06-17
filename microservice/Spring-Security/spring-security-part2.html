@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spring Security Part 2 — Security Configuration & Access Rules</title>
+<style>
+  :root {
+    --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;
+    --text:#e6edf3;--text2:#8b949e;--green:#3fb950;--blue:#58a6ff;
+    --orange:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#39d353;
+    --yellow:#e3b341;--accent:#1f6feb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.7;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:270px;background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;padding:20px 0;}
+  .sb-brand{padding:0 20px 15px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+  .sb-part{color:var(--blue);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+  .sb-title{color:var(--text);font-size:13px;font-weight:600;margin-top:3px;}
+  .nav-sec{padding:10px 20px 4px;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .nav-item{display:block;padding:7px 20px;color:var(--text2);text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:all .2s;}
+  .nav-item:hover,.nav-item.active{color:var(--blue);border-left-color:var(--blue);background:rgba(88,166,255,.05);}
+  .pb{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--purple));width:0%;z-index:1000;transition:width .1s;}
+  .main{flex:1;max-width:920px;margin:0 auto;padding:40px 40px 80px;}
+
+  .hero{text-align:center;padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px;}
+  .hero h1{font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;}
+  .hero .sub{color:var(--text2);font-size:16px;max-width:580px;margin:0 auto 18px;}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .badge{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:3px 11px;border-radius:20px;}
+  .badge.b{border-color:var(--blue);color:var(--blue);}
+  .badge.g{border-color:var(--green);color:var(--green);}
+  .badge.p{border-color:var(--purple);color:var(--purple);}
+
+  .section{margin-bottom:60px;scroll-margin-top:20px;}
+  .sec-hdr{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+  .sec-num{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .sec-title{font-size:22px;font-weight:700;}
+  .sec-sub{color:var(--text2);font-size:13px;margin-top:2px;}
+
+  h2{font-size:18px;color:var(--blue);margin:26px 0 10px;}
+  h3{font-size:15px;color:var(--yellow);margin:16px 0 7px;}
+  p{margin-bottom:12px;color:#c9d1d9;}
+  ul,ol{padding-left:22px;margin-bottom:12px;}
+  li{margin-bottom:5px;color:#c9d1d9;}
+  strong{color:var(--text);}
+
+  .alert{border-radius:8px;padding:12px 16px;margin:15px 0;display:flex;gap:10px;align-items:flex-start;font-size:14px;}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+  .alert.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.3);}
+  .alert.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.3);}
+  .alert.danger{background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);}
+  .alert.success{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.3);}
+  .alert.tip{background:rgba(188,140,255,.07);border:1px solid rgba(188,140,255,.3);}
+
+  .card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-bottom:13px;}
+  .card.blue{border-left:4px solid var(--blue);}
+  .card.green{border-left:4px solid var(--green);}
+  .card.red{border-left:4px solid var(--red);}
+  .card.orange{border-left:4px solid var(--orange);}
+  .card.purple{border-left:4px solid var(--purple);}
+  .card.yellow{border-left:4px solid var(--yellow);}
+  .card-title{font-weight:700;margin-bottom:7px;font-size:14px;}
+
+  .ibox{background:linear-gradient(135deg,rgba(63,185,80,.04),rgba(88,166,255,.04));border:1px solid var(--green);border-radius:10px;padding:15px 17px;margin:16px 0;}
+  .ibox .lbl{color:var(--green);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(188,140,255,.04),rgba(88,166,255,.04));border:1px solid var(--purple);border-radius:10px;padding:15px 17px;margin:15px 0;}
+  .analogy .lbl{color:var(--purple);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:7px;}
+
+  pre{background:#010409;border:1px solid var(--border);border-radius:8px;padding:15px;overflow-x:auto;margin:13px 0;font-size:13px;line-height:1.65;}
+  code{font-family:'Cascadia Code','Fira Code',Consolas,monospace;}
+  .ic{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:monospace;font-size:13px;color:var(--cyan);}
+  .kw{color:#ff7b72;}.cl{color:#79c0ff;}.st{color:#a5d6ff;}.cm{color:#8b949e;font-style:italic;}.an{color:#ffa657;}.fn{color:#d2a8ff;}
+
+  table{width:100%;border-collapse:collapse;margin:13px 0;font-size:14px;}
+  th{background:var(--bg3);color:var(--blue);padding:9px 13px;text-align:left;border:1px solid var(--border);font-weight:600;}
+  td{padding:9px 13px;border:1px solid var(--border);vertical-align:top;}
+  tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+
+  .flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0;padding:16px;background:var(--bg2);border-radius:10px;border:1px solid var(--border);}
+  .fb{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 12px;font-size:13px;text-align:center;}
+  .fb.blue{border-color:var(--blue);color:var(--blue);}
+  .fb.green{border-color:var(--green);color:var(--green);}
+  .fb.red{border-color:var(--red);color:var(--red);}
+  .fb.purple{border-color:var(--purple);color:var(--purple);}
+  .fb.orange{border-color:var(--orange);color:var(--orange);}
+  .fb.yellow{border-color:var(--yellow);color:var(--yellow);}
+  .fa{color:var(--text2);font-size:15px;}
+
+  .bflow{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;}
+  .bstep{display:flex;gap:13px;margin-bottom:13px;align-items:flex-start;}
+  .snum{background:var(--accent);color:#fff;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;}
+  .scon{flex:1;}
+  .stitle{font-weight:600;margin-bottom:2px;font-size:14px;}
+  .sdesc{color:var(--text2);font-size:13px;}
+  .conn{margin-left:12px;border-left:2px dashed var(--border);height:11px;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:13px 0;}
+
+  details{background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:10px;}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;color:var(--text);list-style:none;display:flex;justify-content:space-between;align-items:center;user-select:none;font-size:14px;}
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:'+';color:var(--blue);font-size:17px;}
+  details[open] summary::after{content:'−';}
+  details[open] summary{border-bottom:1px solid var(--border);}
+  .dbody{padding:14px 16px;font-size:14px;}
+  .qnum{color:var(--blue);font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:3px;}
+
+  .mem{background:var(--bg2);border:1px dashed var(--yellow);border-radius:8px;padding:12px 16px;margin-bottom:9px;}
+  .mem .trick{color:var(--yellow);font-weight:700;font-size:14px;margin-bottom:3px;}
+  .mem .exp{color:var(--text2);font-size:13px;}
+
+  @media(max-width:768px){.sidebar{display:none;}.main{padding:20px;}.grid2{grid-template-columns:1fr;}.hero h1{font-size:24px;}}
+</style>
+</head>
+<body>
+<div class="pb" id="pb"></div>
+<div class="layout">
+
+<nav class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-part">Spring Security</div>
+    <div class="sb-title">Part 2 — Configuration & Access Rules</div>
+  </div>
+  <div class="nav-sec">Sections</div>
+  <a href="#s1" class="nav-item">1. Why Config Exists</a>
+  <a href="#s2" class="nav-item">2. SecurityFilterChain</a>
+  <a href="#s3" class="nav-item">3. HttpSecurity Builder</a>
+  <a href="#s4" class="nav-item">4. authorizeHttpRequests</a>
+  <a href="#s5" class="nav-item">5. permitAll / authenticated</a>
+  <a href="#s6" class="nav-item">6. hasRole vs hasAuthority</a>
+  <a href="#s7" class="nav-item">7. Session Management</a>
+  <a href="#s8" class="nav-item">8. Stateless Config</a>
+  <a href="#s9" class="nav-item">9. Form Login</a>
+  <a href="#s10" class="nav-item">10. Logout</a>
+  <a href="#s11" class="nav-item">11. Full Config Flow</a>
+  <div class="nav-sec">Review</div>
+  <a href="#interview" class="nav-item">🎯 Interview Q&A</a>
+  <a href="#quiz" class="nav-item">📝 Quiz (20 Qs)</a>
+  <a href="#memory" class="nav-item">🧠 Never Forget</a>
+</nav>
+
+<main class="main">
+
+<div class="hero">
+  <h1>Spring Security Part 2</h1>
+  <p class="sub">Security Configuration & Access Rules — Transform confusing DSL syntax into logical backend security architecture.</p>
+  <div class="badges">
+    <span class="badge b">Spring Boot 3+</span>
+    <span class="badge g">Interview Ready</span>
+    <span class="badge p">No Deprecated APIs</span>
+    <span class="badge">11 Sections</span>
+    <span class="badge">10 Interview Q&A</span>
+    <span class="badge">20 Quiz Questions</span>
+  </div>
+</div>
+
+<div class="alert info">
+  <span class="alert-icon">🎯</span>
+  <div><strong>Goal of Part 2:</strong> Stop copy-pasting security config you don't understand. After this, you'll know <em>exactly</em> why every line in <code>SecurityFilterChain</code> exists, what it does internally, and why it's written that way.</div>
+</div>
+
+<!-- ─── S1 ─── -->
+<div class="section" id="s1">
+  <div class="sec-hdr"><div class="sec-num">1</div><div><div class="sec-title">Why Security Configuration Exists</div><div class="sec-sub">Different endpoints need different access levels — centralized rules enforce that</div></div></div>
+
+  <p>Every real application has three categories of endpoints:</p>
+
+  <div class="grid2">
+    <div class="card green"><div class="card-title">🌐 Public Endpoints</div><ul style="margin:0"><li>POST /api/auth/login</li><li>POST /api/auth/register</li><li>GET /api/tours (browse)</li><li>GET /actuator/health</li></ul><p style="margin:8px 0 0; color:var(--green); font-size:13px">Anyone can access — no token needed</p></div>
+    <div class="card orange"><div class="card-title">🔐 Authenticated Endpoints</div><ul style="margin:0"><li>GET /api/bookings/mine</li><li>POST /api/bookings</li><li>GET /api/profile</li></ul><p style="margin:8px 0 0; color:var(--orange); font-size:13px">Must be logged in — any role</p></div>
+  </div>
+  <div class="card red" style="margin-top:0"><div class="card-title">👑 Role-Restricted Endpoints</div><ul style="margin:0"><li>GET /api/admin/users → ROLE_ADMIN only</li><li>GET /api/agent/bookings → ROLE_AGENT only</li><li>DELETE /api/admin/tours → ROLE_ADMIN only</li></ul><p style="margin:8px 0 0; color:var(--red); font-size:13px">Must be logged in AND have specific role</p></div>
+
+  <p>Without centralized configuration, you'd write security checks inside every controller method — the same per-endpoint manual disaster we discussed in Part 0. Spring Security configuration lets you define all these rules in ONE place, applied to ALL requests automatically.</p>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"Why do we need Spring Security configuration?"</strong> — Because different endpoints have different access requirements. Configuration centralizes these rules so no endpoint is ever accidentally left unprotected. A single SecurityFilterChain definition applies security consistently across the entire application.</p>
+  </div>
+</div>
+
+<!-- ─── S2 ─── -->
+<div class="section" id="s2">
+  <div class="sec-hdr"><div class="sec-num">2</div><div><div class="sec-title">SecurityFilterChain</div><div class="sec-sub">The security blueprint — replaces the old, deprecated WebSecurityConfigurerAdapter</div></div></div>
+
+  <h2>What Is SecurityFilterChain?</h2>
+  <p>A <span class="ic">SecurityFilterChain</span> is an ordered list of security filters mapped to a URL pattern. It defines: which requests it handles, what filters run, what authorization rules apply, how sessions work. Think of it as the <strong>security blueprint</strong> for your application.</p>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>WebSecurityConfigurerAdapter is REMOVED</strong> in Spring Security 6 (Spring Boot 3). Never use it. The modern approach is to define a <code>@Bean</code> that returns a <code>SecurityFilterChain</code>. This is cleaner, testable, and composable.</div>
+  </div>
+
+  <h2>Old vs New Configuration Style</h2>
+  <div class="grid2">
+    <div class="card red">
+      <div class="card-title">❌ OLD (Removed in Spring Boot 3)</div>
+      <pre style="margin:0; font-size:12px"><code><span class="cm">// DO NOT USE — deprecated and removed</span>
+<span class="an">@Configuration</span>
+<span class="kw">public class</span> <span class="cl">OldConfig</span> <span class="kw">extends</span>
+    <span class="cl">WebSecurityConfigurerAdapter</span> {
+  <span class="an">@Override</span>
+  <span class="kw">protected void</span> <span class="fn">configure</span>(<span class="cl">HttpSecurity</span> http) {
+    <span class="cm">// ...</span>
+  }
+}</code></pre>
+    </div>
+    <div class="card green">
+      <div class="card-title">✅ NEW (Spring Boot 3+)</div>
+      <pre style="margin:0; font-size:12px"><code><span class="an">@Configuration</span>
+<span class="an">@EnableWebSecurity</span>
+<span class="kw">public class</span> <span class="cl">SecurityConfig</span> {
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">chain</span>(
+      <span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http.<span class="cm">/* rules */</span>.build();
+  }
+}</code></pre>
+    </div>
+  </div>
+
+  <h2>Why @Bean-Based Configuration Is Better</h2>
+  <ul>
+    <li><strong>Composable:</strong> You can have multiple SecurityFilterChain beans for different URL groups</li>
+    <li><strong>Testable:</strong> Beans are easy to mock and test independently</li>
+    <li><strong>Clear:</strong> No hidden inheritance — every rule is visible in the bean method</li>
+    <li><strong>Multiple chains:</strong> Different security rules for /api/public/**, /api/admin/**, /api/v1/**</li>
+  </ul>
+
+  <h2>Multiple SecurityFilterChain Beans</h2>
+  <pre><code><span class="cm">// Chain 1: Public endpoints — no auth required</span>
+<span class="an">@Bean</span>
+<span class="an">@Order</span>(1)
+<span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">publicChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http
+        .securityMatcher(<span class="st">"/api/auth/**"</span>, <span class="st">"/actuator/health"</span>)
+        .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+        .build();
+}
+
+<span class="cm">// Chain 2: Admin endpoints — ROLE_ADMIN required</span>
+<span class="an">@Bean</span>
+<span class="an">@Order</span>(2)
+<span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">adminChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http
+        .securityMatcher(<span class="st">"/api/admin/**"</span>)
+        .authorizeHttpRequests(auth -> auth.anyRequest().hasRole(<span class="st">"ADMIN"</span>))
+        .build();
+}</code></pre>
+
+  <div class="analogy">
+    <div class="lbl">🏢 Building Security Analogy</div>
+    <p>A SecurityFilterChain is like the security policy for one floor of a building. Floor 1 (lobby) = anyone can enter. Floor 5 (offices) = employees only. Floor 9 (server room) = admin badge only. Each floor has its own security checkpoint (filter chain). The building's main security desk (FilterChainProxy) routes each person to the correct floor's checkpoint.</p>
+  </div>
+</div>
+
+<!-- ─── S3 ─── -->
+<div class="section" id="s3">
+  <div class="sec-hdr"><div class="sec-num">3</div><div><div class="sec-title">HttpSecurity — The Security Builder</div><div class="sec-sub">The fluent API that constructs your security rules step by step</div></div></div>
+
+  <p><span class="ic">HttpSecurity</span> is a builder object injected by Spring. You call methods on it to configure security features, then call <span class="ic">.build()</span> to create the SecurityFilterChain. Each method call configures one security "module."</p>
+
+  <h2>How It Works — Builder Pattern</h2>
+  <pre><code><span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">filterChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http
+        .csrf(csrf -> csrf.disable())                  <span class="cm">// module 1: CSRF config</span>
+        .sessionManagement(s -> s                      <span class="cm">// module 2: session config</span>
+            .sessionCreationPolicy(<span class="cl">SessionCreationPolicy</span>.STATELESS))
+        .authorizeHttpRequests(auth -> auth            <span class="cm">// module 3: URL access rules</span>
+            .requestMatchers(<span class="st">"/api/auth/**"</span>).permitAll()
+            .anyRequest().authenticated()
+        )
+        .addFilterBefore(jwtFilter,                    <span class="cm">// module 4: custom filters</span>
+            <span class="cl">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+        .build();                                      <span class="cm">// assemble the SecurityFilterChain</span>
+}</code></pre>
+
+  <p>Each method like <span class="ic">.csrf()</span>, <span class="ic">.sessionManagement()</span>, <span class="ic">.authorizeHttpRequests()</span> configures an internal security "configurer" object that eventually adds the appropriate filter(s) to the filter chain. When <span class="ic">.build()</span> is called, Spring assembles all these into an ordered SecurityFilterChain.</p>
+
+  <div class="alert tip">
+    <span class="alert-icon">💡</span>
+    <div><strong>Lambda DSL (Spring Security 6):</strong> All configuration is now done via lambda consumers (e.g., <code>csrf -> csrf.disable()</code>). The old chained method style (<code>.csrf().disable().and().sessionManagement()...</code>) is deprecated. Always use the lambda style.</div>
+  </div>
+</div>
+
+<!-- ─── S4 ─── -->
+<div class="section" id="s4">
+  <div class="sec-hdr"><div class="sec-num">4</div><div><div class="sec-title">authorizeHttpRequests & requestMatchers</div><div class="sec-sub">The traffic routing system — which URL goes where with what permission</div></div></div>
+
+  <h2>The Core Authorization DSL</h2>
+  <pre><code>.authorizeHttpRequests(auth -> auth
+    .requestMatchers(<span class="st">"/api/auth/**"</span>).permitAll()           <span class="cm">// public</span>
+    .requestMatchers(<span class="st">"/api/admin/**"</span>).hasRole(<span class="st">"ADMIN"</span>)    <span class="cm">// admin only</span>
+    .requestMatchers(<span class="st">"/api/agent/**"</span>).hasRole(<span class="st">"AGENT"</span>)    <span class="cm">// agent only</span>
+    .requestMatchers(<span class="st">"/actuator/**"</span>).hasAuthority(<span class="st">"ACTUATOR_ACCESS"</span>)
+    .anyRequest().authenticated()                          <span class="cm">// everything else: must login</span>
+)</code></pre>
+
+  <h2>URL Pattern Matching — Wildcards</h2>
+  <table>
+    <tr><th>Pattern</th><th>Matches</th><th>Does NOT match</th></tr>
+    <tr><td><code>/api/auth/**</code></td><td>/api/auth/login, /api/auth/register, /api/auth/x/y</td><td>/api/admin/anything</td></tr>
+    <tr><td><code>/api/tours/*</code></td><td>/api/tours/123, /api/tours/abc</td><td>/api/tours/123/details</td></tr>
+    <tr><td><code>/api/**</code></td><td>Everything under /api/</td><td>/admin/anything</td></tr>
+    <tr><td><code>/admin</code></td><td>Exact /admin only</td><td>/admin/ or /admin/users</td></tr>
+  </table>
+
+  <div class="alert danger">
+    <span class="alert-icon">🔥</span>
+    <div><strong>Order matters critically!</strong> Spring evaluates rules TOP to BOTTOM and stops at the FIRST match. If you put <code>.anyRequest().authenticated()</code> BEFORE specific rules, every request gets caught by it. ALWAYS put specific rules first, <code>anyRequest()</code> last.</div>
+  </div>
+
+  <h2>Wrong vs Correct Order</h2>
+  <div class="grid2">
+    <div class="card red">
+      <div class="card-title">❌ Wrong Order</div>
+      <pre style="margin:0; font-size:12px"><code>.authorizeHttpRequests(auth -> auth
+    .anyRequest().authenticated() <span class="cm">// catches ALL!</span>
+    .requestMatchers(<span class="st">"/api/auth/**"</span>)
+     .permitAll() <span class="cm">// NEVER reached!</span>
+)</code></pre>
+    </div>
+    <div class="card green">
+      <div class="card-title">✅ Correct Order</div>
+      <pre style="margin:0; font-size:12px"><code>.authorizeHttpRequests(auth -> auth
+    .requestMatchers(<span class="st">"/api/auth/**"</span>)
+     .permitAll() <span class="cm">// specific first</span>
+    .anyRequest().authenticated() <span class="cm">// catch-all last</span>
+)</code></pre>
+    </div>
+  </div>
+
+  <h2>How Spring Checks Authorization Internally</h2>
+  <div class="flow">
+    <div class="fb blue">Request arrives<br/><small>/api/admin/users</small></div>
+    <div class="fa">→</div>
+    <div class="fb orange">Rule 1: /api/auth/**<br/><small>No match</small></div>
+    <div class="fa">→</div>
+    <div class="fb orange">Rule 2: /api/admin/**<br/><small>Match! hasRole(ADMIN)</small></div>
+    <div class="fa">→</div>
+    <div class="fb purple">Check SecurityContext<br/><small>has ROLE_ADMIN?</small></div>
+    <div class="fa">→</div>
+    <div class="fb green">✓ Allow / ✗ 403</div>
+  </div>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Answer</div>
+    <p><strong>"How does Spring Security evaluate authorization rules?"</strong> — The <code>AuthorizationFilter</code> (formerly FilterSecurityInterceptor) checks incoming request URL against the ordered list of requestMatchers rules. It evaluates top-to-bottom and uses the FIRST matching rule's authorization requirement. It then checks the SecurityContext's Authentication object to see if the current user satisfies that requirement. No match = denied. First match wins.</p>
+  </div>
+</div>
+
+<!-- ─── S5 ─── -->
+<div class="section" id="s5">
+  <div class="sec-hdr"><div class="sec-num">5</div><div><div class="sec-title">permitAll(), authenticated(), denyAll()</div><div class="sec-sub">The three access levels — and the surprising thing about permitAll()</div></div></div>
+
+  <table>
+    <tr><th>Method</th><th>Meaning</th><th>SecurityContext required?</th></tr>
+    <tr><td><code>permitAll()</code></td><td>Anyone can access — logged in or not</td><td>No</td></tr>
+    <tr><td><code>authenticated()</code></td><td>Must be logged in (any role)</td><td>Yes — must have Authentication</td></tr>
+    <tr><td><code>denyAll()</code></td><td>No one can access — always 403</td><td>Irrelevant</td></tr>
+    <tr><td><code>hasRole("X")</code></td><td>Must be logged in AND have ROLE_X</td><td>Yes — with specific role</td></tr>
+    <tr><td><code>hasAuthority("X")</code></td><td>Must have exact authority string X</td><td>Yes — with specific authority</td></tr>
+  </table>
+
+  <h2>The Most Common Misconception About permitAll()</h2>
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>permitAll() does NOT skip security filters.</strong> The request still passes through ALL filters in the chain, including your JWT filter. The filter might still attempt to read and validate a token if one is present. The difference is that authorization checks will ALWAYS pass, even if no token exists or the token is invalid. Security filters still run — they just don't block.</div>
+  </div>
+
+  <div class="analogy">
+    <div class="lbl">🏪 Shopping Mall Analogy</div>
+    <p><strong>permitAll()</strong> = The front entrance of a mall. Security guards (filters) are still there and may look at you, but they won't stop anyone from entering. They're observing but not blocking.</p>
+    <p><strong>authenticated()</strong> = The employee-only back office. You need to show your badge. If you have no badge, you're turned away at the door.</p>
+    <p><strong>denyAll()</strong> = A locked storage room. Even management can't enter through the normal security flow — always blocked.</p>
+  </div>
+
+  <h2>Practical Usage</h2>
+  <pre><code>.authorizeHttpRequests(auth -> auth
+    <span class="cm">// Public — no auth needed (but filters still run)</span>
+    .requestMatchers(<span class="cl">HttpMethod</span>.GET, <span class="st">"/api/tours"</span>).permitAll()
+    .requestMatchers(<span class="st">"/api/auth/**"</span>).permitAll()
+
+    <span class="cm">// Never accessible (e.g., internal debugging endpoints in prod)</span>
+    .requestMatchers(<span class="st">"/internal/debug/**"</span>).denyAll()
+
+    <span class="cm">// Must be logged in — any role</span>
+    .requestMatchers(<span class="st">"/api/profile/**"</span>).authenticated()
+
+    <span class="cm">// Catch-all: everything else needs authentication</span>
+    .anyRequest().authenticated()
+)</code></pre>
+</div>
+
+<!-- ─── S6 ─── -->
+<div class="section" id="s6">
+  <div class="sec-hdr"><div class="sec-num">6</div><div><div class="sec-title">hasRole() vs hasAuthority()</div><div class="sec-sub">The ROLE_ prefix trap — most misunderstood thing in Spring Security authorization</div></div></div>
+
+  <div class="alert danger">
+    <span class="alert-icon">🔥</span>
+    <div><strong>This catches every developer at least once.</strong> <code>hasRole("ADMIN")</code> and <code>hasAuthority("ADMIN")</code> check DIFFERENT things. Mix them up and your authorization silently fails.</div>
+  </div>
+
+  <h2>The Key Difference</h2>
+  <table>
+    <tr><th>Method</th><th>What it checks</th><th>What must be in authorities</th></tr>
+    <tr><td><code>.hasRole("ADMIN")</code></td><td>Prepends ROLE_ automatically</td><td><strong>ROLE_ADMIN</strong></td></tr>
+    <tr><td><code>.hasAuthority("ADMIN")</code></td><td>Exact match, no prefix</td><td><strong>ADMIN</strong> (no prefix)</td></tr>
+    <tr><td><code>.hasAuthority("ROLE_ADMIN")</code></td><td>Exact match</td><td><strong>ROLE_ADMIN</strong></td></tr>
+    <tr><td><code>.hasRole("ADMIN")</code></td><td>Same as hasAuthority("ROLE_ADMIN")</td><td><strong>ROLE_ADMIN</strong></td></tr>
+  </table>
+
+  <h2>Visualized with the Authentication Object</h2>
+  <div class="grid2">
+    <div style="background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px;">
+      <h3 style="margin-top:0; color:var(--green)">✅ This works with hasRole("ADMIN")</h3>
+      <pre style="margin:0; font-size:12px"><code>auth.getAuthorities() = [
+  <span class="st">"ROLE_ADMIN"</span>,   <span class="cm">// ← has ROLE_ prefix</span>
+  <span class="st">"ROLE_USER"</span>
+]</code></pre>
+      <p style="margin:8px 0 0; font-size:13px; color:var(--green)">hasRole("ADMIN") checks for "ROLE_ADMIN" ✓</p>
+    </div>
+    <div style="background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px;">
+      <h3 style="margin-top:0; color:var(--red)">❌ This FAILS with hasRole("ADMIN")</h3>
+      <pre style="margin:0; font-size:12px"><code>auth.getAuthorities() = [
+  <span class="st">"ADMIN"</span>,  <span class="cm">// ← missing ROLE_ prefix!</span>
+  <span class="st">"USER"</span>
+]</code></pre>
+      <p style="margin:8px 0 0; font-size:13px; color:var(--red)">hasRole("ADMIN") looks for "ROLE_ADMIN", not "ADMIN" ✗</p>
+    </div>
+  </div>
+
+  <h2>How to Correctly Add Roles in UserDetails</h2>
+  <pre><code><span class="cm">// Method 1: Using .roles() — Spring adds ROLE_ prefix automatically</span>
+<span class="cl">User</span>.builder()
+    .username(email)
+    .password(hashedPassword)
+    .roles(<span class="st">"ADMIN"</span>)  <span class="cm">// stored as "ROLE_ADMIN"</span>
+    .build();
+
+<span class="cm">// Method 2: Using .authorities() — you supply the exact string</span>
+<span class="cl">User</span>.builder()
+    .username(email)
+    .password(hashedPassword)
+    .authorities(<span class="kw">new</span> <span class="cl">SimpleGrantedAuthority</span>(<span class="st">"ROLE_ADMIN"</span>))  <span class="cm">// include prefix!</span>
+    .build();
+
+<span class="cm">// In your custom User entity:</span>
+<span class="kw">public</span> Collection&lt;GrantedAuthority&gt; <span class="fn">getAuthorities</span>() {
+    <span class="kw">return</span> List.of(<span class="kw">new</span> <span class="cl">SimpleGrantedAuthority</span>(<span class="st">"ROLE_"</span> + role.name()));
+}</code></pre>
+
+  <h2>When to Use Role vs Authority</h2>
+  <table>
+    <tr><th>Use case</th><th>Recommended</th><th>Example</th></tr>
+    <tr><td>Broad user categories</td><td><code>hasRole()</code></td><td>ROLE_ADMIN, ROLE_USER, ROLE_AGENT</td></tr>
+    <tr><td>Fine-grained permissions</td><td><code>hasAuthority()</code></td><td>READ_REPORTS, DELETE_BOOKINGS</td></tr>
+    <tr><td>Mix of both</td><td>Consistent convention</td><td>Use one or the other per project</td></tr>
+  </table>
+
+  <div class="ibox">
+    <div class="lbl">🎯 Interview Trap</div>
+    <p><strong>Q: "A user has authority ADMIN. Will .hasRole("ADMIN") grant access?"</strong><br/>
+    <strong>Wrong:</strong> "Yes." <strong>Correct:</strong> No. hasRole("ADMIN") checks for "ROLE_ADMIN". The user has "ADMIN" (no prefix). This will fail with 403. Use <code>.hasAuthority("ADMIN")</code> OR ensure your UserDetails returns "ROLE_ADMIN" and use <code>.hasRole("ADMIN")</code>. Consistency is the fix.</p>
+  </div>
+</div>
+
+<!-- ─── S7 ─── -->
+<div class="section" id="s7">
+  <div class="sec-hdr"><div class="sec-num">7</div><div><div class="sec-title">Session Management</div><div class="sec-sub">How Spring handles user state between requests</div></div></div>
+
+  <h2>Session Creation Policies</h2>
+  <table>
+    <tr><th>Policy</th><th>Behavior</th><th>Use case</th></tr>
+    <tr><td><code>ALWAYS</code></td><td>Always create a session, even if not needed</td><td>Rarely used</td></tr>
+    <tr><td><code>IF_REQUIRED</code></td><td>Create session only when Spring Security needs to store authentication</td><td>Default — traditional web apps</td></tr>
+    <tr><td><code>NEVER</code></td><td>Spring won't create sessions, but will use one if already exists</td><td>Partial stateless</td></tr>
+    <tr><td><code>STATELESS</code></td><td>Never create or use sessions. SecurityContext never saved in session.</td><td>REST APIs with JWT</td></tr>
+  </table>
+
+  <h2>How Sessions Work Internally (IF_REQUIRED mode)</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">User logs in</div><div class="sdesc">Credentials validated. Authentication object created.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Session created</div><div class="sdesc">Spring stores SecurityContext in HttpSession with key "SPRING_SECURITY_CONTEXT". Session ID generated.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">JSESSIONID cookie sent</div><div class="sdesc">Response includes: Set-Cookie: JSESSIONID=abc123def456. Browser stores it.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">Subsequent requests</div><div class="sdesc">Browser sends JSESSIONID cookie. SecurityContextPersistenceFilter loads SecurityContext from session. User is automatically "logged in."</div></div></div>
+  </div>
+
+  <h2>The Scaling Problem</h2>
+  <div class="analogy">
+    <div class="lbl">⚖️ Why Sessions Break Horizontal Scaling</div>
+    <p>You deploy 3 instances of your app behind a load balancer. User logs in → lands on Server 1 → session stored in Server 1's memory. Next request → load balancer sends to Server 2 → Server 2 has no session → user is "not logged in." Solutions: (1) Sticky sessions — all requests from user go to same server (fragile), (2) Redis session store — all servers share sessions (extra infrastructure), (3) Go stateless with JWT — each server validates independently.</p>
+  </div>
+
+  <h2>Session Fixation Protection</h2>
+  <p>Spring Security automatically changes the session ID after login (session fixation attack prevention). An attacker who planted a known session ID can't hijack it because Spring replaces it immediately after authentication. You can configure this:</p>
+  <pre><code>.sessionManagement(s -> s
+    .sessionCreationPolicy(<span class="cl">SessionCreationPolicy</span>.IF_REQUIRED)
+    .sessionFixation().migrateSession()  <span class="cm">// default: create new session, copy attributes</span>
+    .maximumSessions(1)                  <span class="cm">// optional: limit to 1 concurrent session</span>
+)</code></pre>
+</div>
+
+<!-- ─── S8 ─── -->
+<div class="section" id="s8">
+  <div class="sec-hdr"><div class="sec-num">8</div><div><div class="sec-title">Stateless Configuration (JWT Mode)</div><div class="sec-sub">How to configure Spring Security for REST APIs with JWT</div></div></div>
+
+  <p>The most important configuration for modern Spring Boot REST APIs. When STATELESS mode is enabled, Spring Security <strong>never creates or uses HTTP sessions</strong> for authentication. Every single request must be independently authenticated.</p>
+
+  <h2>What Changes in STATELESS Mode</h2>
+  <ul>
+    <li><strong>SecurityContextPersistenceFilter</strong> no longer saves SecurityContext to session</li>
+    <li><strong>No JSESSIONID</strong> cookie is ever set</li>
+    <li><strong>SecurityContext is cleared</strong> after every request (always)</li>
+    <li><strong>Your JWT filter</strong> must re-authenticate the user on every single request</li>
+  </ul>
+
+  <h2>Complete Stateless Configuration</h2>
+  <pre><code><span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">filterChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> http
+        <span class="cm">// 1. Disable CSRF — not needed for stateless APIs (no cookies)</span>
+        .csrf(csrf -> csrf.disable())
+
+        <span class="cm">// 2. Stateless sessions — no HttpSession ever created</span>
+        .sessionManagement(s -> s
+            .sessionCreationPolicy(<span class="cl">SessionCreationPolicy</span>.STATELESS))
+
+        <span class="cm">// 3. Authorization rules</span>
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers(<span class="st">"/api/auth/**"</span>).permitAll()
+            .requestMatchers(<span class="st">"/api/admin/**"</span>).hasRole(<span class="st">"ADMIN"</span>)
+            .anyRequest().authenticated()
+        )
+
+        <span class="cm">// 4. Add JWT filter BEFORE the default username/password filter</span>
+        .addFilterBefore(jwtAuthFilter,
+            <span class="cl">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+
+        .build();
+}</code></pre>
+
+  <h2>Request Lifecycle in STATELESS Mode</h2>
+  <div class="flow">
+    <div class="fb blue">Request + JWT<br/><small>Authorization header</small></div>
+    <div class="fa">→</div>
+    <div class="fb orange">JwtAuthFilter<br/><small>validate + parse</small></div>
+    <div class="fa">→</div>
+    <div class="fb purple">SecurityContextHolder<br/><small>setAuthentication()</small></div>
+    <div class="fa">→</div>
+    <div class="fb green">Controller runs</div>
+    <div class="fa">→</div>
+    <div class="fb red">Context cleared<br/><small>NO session saved</small></div>
+  </div>
+
+  <div class="alert success">
+    <span class="alert-icon">✅</span>
+    <div><strong>Why STATELESS + JWT scales perfectly:</strong> Server stores nothing. Any instance can validate any request by checking the JWT signature. No shared state between servers. Load balancing is trivially simple. The token carries all user info the server needs.</div>
+  </div>
+
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>Why CSRF is disabled for JWT APIs:</strong> CSRF attacks rely on browsers automatically sending session cookies with cross-site requests. JWT tokens are sent in Authorization headers, which browsers do NOT automatically include in cross-site requests. Therefore CSRF protection is unnecessary and should be disabled for JWT-based stateless APIs.</div>
+  </div>
+</div>
+
+<!-- ─── S9 ─── -->
+<div class="section" id="s9">
+  <div class="sec-hdr"><div class="sec-num">9</div><div><div class="sec-title">Form Login</div><div class="sec-sub">Spring's built-in login flow — how it works and when to use it</div></div></div>
+
+  <p>Form login is Spring's built-in mechanism for traditional web apps. When enabled, Spring auto-generates a login page at <span class="ic">/login</span> and registers <span class="ic">UsernamePasswordAuthenticationFilter</span> to handle POST /login.</p>
+
+  <h2>Form Login Configuration</h2>
+  <pre><code>.formLogin(form -> form
+    .loginPage(<span class="st">"/custom-login"</span>)         <span class="cm">// custom login page (GET)</span>
+    .loginProcessingUrl(<span class="st">"/do-login"</span>)      <span class="cm">// URL that processes credentials (POST)</span>
+    .defaultSuccessUrl(<span class="st">"/dashboard"</span>, true) <span class="cm">// redirect after success</span>
+    .failureUrl(<span class="st">"/custom-login?error"</span>)    <span class="cm">// redirect after failure</span>
+)</code></pre>
+
+  <h2>Form Login Flow</h2>
+  <div class="bflow">
+    <div class="bstep"><div class="snum">1</div><div class="scon"><div class="stitle">User visits protected page</div><div class="sdesc">e.g., GET /dashboard — not authenticated, redirected to /login</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">2</div><div class="scon"><div class="stitle">Login page served</div><div class="sdesc">Spring serves default or custom login page with HTML form</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">3</div><div class="scon"><div class="stitle">User submits credentials</div><div class="sdesc">POST /login (or custom URL) with username=x&password=y (form-encoded)</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">4</div><div class="scon"><div class="stitle">UsernamePasswordAuthenticationFilter processes</div><div class="sdesc">Extracts credentials, calls AuthenticationManager (the full flow from Part 1)</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5a</div><div class="scon"><div class="stitle" style="color:var(--green)">Success → Session created + redirect</div><div class="sdesc">Authentication stored in session. JSESSIONID cookie set. Redirect to defaultSuccessUrl.</div></div></div>
+    <div class="conn"></div>
+    <div class="bstep"><div class="snum">5b</div><div class="scon"><div class="stitle" style="color:var(--red)">Failure → Redirect to login with error</div><div class="sdesc">AuthenticationFailureHandler redirects to /login?error. No session created.</div></div></div>
+  </div>
+
+  <div class="alert info">
+    <span class="alert-icon">📌</span>
+    <div><strong>When to use form login vs custom controller:</strong> Form login is for traditional MVC web apps serving HTML pages. REST APIs should NOT use form login — instead create a custom <code>@PostMapping("/api/auth/login")</code> controller that calls <code>authenticationManager.authenticate()</code> and returns a JWT. Don't mix form login with stateless JWT configuration.</div>
+  </div>
+</div>
+
+<!-- ─── S10 ─── -->
+<div class="section" id="s10">
+  <div class="sec-hdr"><div class="sec-num">10</div><div><div class="sec-title">Logout Configuration</div><div class="sec-sub">What happens internally when a user logs out</div></div></div>
+
+  <h2>Default Logout Behavior</h2>
+  <p>By default, Spring Security registers a <span class="ic">LogoutFilter</span> at <span class="ic">POST /logout</span>. When triggered, it:</p>
+  <ol>
+    <li>Invalidates the HTTP session (removes all session data)</li>
+    <li>Clears the SecurityContextHolder</li>
+    <li>Deletes the JSESSIONID cookie</li>
+    <li>Redirects to /login?logout</li>
+  </ol>
+
+  <h2>Logout Configuration</h2>
+  <pre><code>.logout(logout -> logout
+    .logoutUrl(<span class="st">"/api/auth/logout"</span>)         <span class="cm">// URL to trigger logout (POST)</span>
+    .logoutSuccessUrl(<span class="st">"/login?logged-out"</span>)   <span class="cm">// redirect after logout</span>
+    .deleteCookies(<span class="st">"JSESSIONID"</span>)             <span class="cm">// delete session cookie</span>
+    .invalidateHttpSession(<span class="kw">true</span>)             <span class="cm">// destroy the session</span>
+    .clearAuthentication(<span class="kw">true</span>)              <span class="cm">// clear SecurityContext</span>
+    <span class="cm">// For REST APIs — return JSON instead of redirect:</span>
+    .logoutSuccessHandler((req, res, auth) -> {
+        res.setStatus(<span class="cl">HttpServletResponse</span>.SC_OK);
+        res.getWriter().write(<span class="st">"{\"message\": \"Logged out\"}"</span>);
+    })
+)</code></pre>
+
+  <h2>JWT Logout Complication</h2>
+  <div class="alert warn">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>JWT logout is not trivial.</strong> Since JWT is stateless, the server holds no session to invalidate. The token remains valid until expiry even after "logout." Solutions: (1) Short token expiry (15-30 min) + refresh tokens, (2) Token blacklist in Redis (defeats some stateless benefits), (3) Client-side deletion (token removed from localStorage — but compromised tokens are still valid server-side). There's no perfect solution — it's a design trade-off.</div>
+  </div>
+</div>
+
+<!-- ─── S11 ─── -->
+<div class="section" id="s11">
+  <div class="sec-hdr"><div class="sec-num">11</div><div><div class="sec-title">Complete Configuration Flow</div><div class="sec-sub">The full picture — how all the pieces connect into one security architecture</div></div></div>
+
+  <div class="alert success">
+    <span class="alert-icon">🗺️</span>
+    <div>This is the master diagram. Every section of this document is one node in this flow.</div>
+  </div>
+
+  <h2>Full Request Authorization Flow</h2>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin:16px 0;">
+    <div style="display:flex;flex-direction:column;gap:0;min-width:500px;">
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.15);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:200px;text-align:center;">Incoming HTTP Request<br/><span style="font-size:11px;font-weight:400">GET /api/admin/users + JWT</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← From browser or API client</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(210,153,34,.1);border:2px solid var(--orange);border-radius:8px;padding:9px 16px;color:var(--orange);font-weight:700;font-size:13px;min-width:200px;text-align:center;">FilterChainProxy<br/><span style="font-size:11px;font-weight:400">Selects matching SecurityFilterChain</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Section 2: @Order(1) chain handles /api/admin/**</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(188,140,255,.1);border:2px solid var(--purple);border-radius:8px;padding:9px 16px;color:var(--purple);font-weight:700;font-size:13px;min-width:200px;text-align:center;">JwtAuthFilter (custom)<br/><span style="font-size:11px;font-weight:400">Validates JWT, sets SecurityContext</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Added via addFilterBefore(). Runs for every request.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(227,179,65,.1);border:2px solid var(--yellow);border-radius:8px;padding:9px 16px;color:var(--yellow);font-weight:700;font-size:13px;min-width:200px;text-align:center;">Session Management Filter<br/><span style="font-size:11px;font-weight:400">STATELESS → no session</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Section 8: SessionCreationPolicy.STATELESS</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(88,166,255,.1);border:2px solid var(--blue);border-radius:8px;padding:9px 16px;color:var(--blue);font-weight:700;font-size:13px;min-width:200px;text-align:center;">AuthorizationFilter<br/><span style="font-size:11px;font-weight:400">Check requestMatchers rules</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Section 4: /api/admin/** matches → needs ROLE_ADMIN</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <div style="background:rgba(63,185,80,.1);border:2px solid var(--green);border-radius:8px;padding:9px 16px;color:var(--green);font-weight:700;font-size:13px;min-width:200px;text-align:center;">SecurityContext Check<br/><span style="font-size:11px;font-weight:400">Does user have ROLE_ADMIN?</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Reads authentication set by JwtAuthFilter. Checks authorities.</div>
+      </div>
+      <div style="margin-left:100px;color:var(--text2);font-size:18px;">↓ <span style="color:var(--green);font-size:12px;">if yes</span></div>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:rgba(57,211,83,.15);border:2px solid var(--cyan);border-radius:8px;padding:9px 16px;color:var(--cyan);font-weight:700;font-size:13px;min-width:200px;text-align:center;">@RestController<br/><span style="font-size:11px;font-weight:400">Business logic executes</span></div>
+        <div style="color:var(--text2);font-size:12px;flex:1;">← Request finally reaches your code. Section 11 complete.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>The Complete Production SecurityConfig</h2>
+  <pre><code><span class="an">@Configuration</span>
+<span class="an">@EnableWebSecurity</span>
+<span class="kw">public class</span> <span class="cl">SecurityConfig</span> {
+
+    <span class="kw">private final</span> <span class="cl">JwtAuthFilter</span> jwtAuthFilter;
+    <span class="kw">private final</span> <span class="cl">CustomUserDetailsService</span> userDetailsService;
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">PasswordEncoder</span> <span class="fn">passwordEncoder</span>() {
+        <span class="kw">return new</span> <span class="cl">BCryptPasswordEncoder</span>();
+    }
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">AuthenticationManager</span> <span class="fn">authManager</span>(<span class="cl">AuthenticationConfiguration</span> cfg)
+            <span class="kw">throws</span> Exception {
+        <span class="kw">return</span> cfg.getAuthenticationManager();
+    }
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">SecurityFilterChain</span> <span class="fn">filterChain</span>(<span class="cl">HttpSecurity</span> http) <span class="kw">throws</span> Exception {
+        <span class="kw">return</span> http
+            .csrf(csrf -> csrf.disable())
+            .cors(<span class="cl">Customizer</span>.withDefaults())
+            .sessionManagement(s -> s
+                .sessionCreationPolicy(<span class="cl">SessionCreationPolicy</span>.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                <span class="cm">// Public endpoints</span>
+                .requestMatchers(<span class="st">"/api/auth/**"</span>).permitAll()
+                .requestMatchers(<span class="cl">HttpMethod</span>.GET, <span class="st">"/api/tours"</span>, <span class="st">"/api/tours/**"</span>).permitAll()
+                <span class="cm">// Role-specific endpoints</span>
+                .requestMatchers(<span class="st">"/api/admin/**"</span>).hasRole(<span class="st">"ADMIN"</span>)
+                .requestMatchers(<span class="st">"/api/agent/**"</span>).hasRole(<span class="st">"AGENT"</span>)
+                <span class="cm">// Everything else requires authentication</span>
+                .anyRequest().authenticated()
+            )
+            .addFilterBefore(jwtAuthFilter,
+                <span class="cl">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>)
+            .build();
+    }
+}</code></pre>
+</div>
+
+<!-- ─── INTERVIEW ─── -->
+<div class="section" id="interview">
+  <div class="sec-hdr"><div class="sec-num">🎯</div><div><div class="sec-title">Top 10 Interview Questions</div><div class="sec-sub">Real SDE backend questions — answers that impress</div></div></div>
+
+  <details>
+    <summary>Q1. Why was WebSecurityConfigurerAdapter removed and what replaced it?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> WebSecurityConfigurerAdapter was removed in Spring Security 5.7 (Spring Boot 3). It was removed because subclassing is fragile — a small mistake in one override can silently break security. The replacement is defining a <code>@Bean</code> that returns a <code>SecurityFilterChain</code>. This is cleaner (no inheritance), composable (multiple beans for different URL groups), and more testable. Each bean is explicitly visible — no hidden default behavior from a parent class.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q2. What is the difference between hasRole("ADMIN") and hasAuthority("ADMIN")?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> <code>hasRole("ADMIN")</code> internally checks for the authority string "ROLE_ADMIN" — it prepends "ROLE_" automatically. <code>hasAuthority("ADMIN")</code> checks for the exact string "ADMIN" with no modification. If your user has authority "ADMIN" (no prefix), hasRole("ADMIN") will fail and hasAuthority("ADMIN") will succeed. If your user has "ROLE_ADMIN", hasRole("ADMIN") and hasAuthority("ROLE_ADMIN") both succeed. Consistency is key — pick one convention per project.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q3. Why does the order of requestMatchers rules matter?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> Spring's AuthorizationFilter evaluates requestMatchers rules sequentially and uses the FIRST matching rule. If <code>.anyRequest().authenticated()</code> is placed before specific rules, it catches every request before more specific rules (like permitAll for /auth/**) are evaluated. Always place specific rules first and the catch-all <code>anyRequest()</code> last. This is the most common security configuration mistake that causes authorized endpoints to return 401.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q4. Does permitAll() skip security filters?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> No. permitAll() does NOT skip filters. The request still travels through the complete SecurityFilterChain including CORS, CSRF, JWT, and other filters. The difference is only in the authorization check — the AuthorizationFilter will ALWAYS pass for permitAll() endpoints regardless of whether authentication exists or is valid. All other filters still run and can still affect the request.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q5. What is SessionCreationPolicy.STATELESS and what changes when you enable it?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> STATELESS tells Spring Security to never create or use HttpSessions for storing SecurityContext. Internally: SecurityContextPersistenceFilter (or SecurityContextHolderFilter) never saves the context to session, no JSESSIONID cookie is ever set, SecurityContextHolder is cleared after every request. The JWT filter must re-authenticate the user on EVERY request by validating the JWT token. This enables horizontal scaling since no server-side state exists between requests.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q6. Why is CSRF disabled for JWT-based REST APIs?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> CSRF (Cross-Site Request Forgery) attacks work by tricking browsers into automatically sending session cookies with malicious cross-site requests. Browsers never automatically include custom HTTP headers (like Authorization: Bearer token) in cross-site requests — only cookies are sent automatically. Since JWT tokens are sent in Authorization headers, cross-site requests from attacker domains will never include the JWT. CSRF protection is redundant and adds complexity. Disable it for stateless JWT APIs.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q7. Can you have multiple SecurityFilterChain beans? How does Spring choose which one to use?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> Yes. Define multiple @Bean methods returning SecurityFilterChain, use @Order to set priority, and use <code>.securityMatcher()</code> to specify which URLs each chain handles. FilterChainProxy iterates through chains in order and uses the first one whose securityMatcher matches the request URL. Lower @Order number = higher priority. This allows different security rules for different URL groups — e.g., one chain for /api/public/** (no auth) and another for /api/** (JWT auth).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q8. How do you expose AuthenticationManager as a bean in Spring Boot 3?</summary>
+    <div class="dbody">
+      <pre><code><span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">AuthenticationManager</span> <span class="fn">authenticationManager</span>(<span class="cl">AuthenticationConfiguration</span> config)
+        <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> config.getAuthenticationManager();
+}</code></pre>
+      <p>Inject AuthenticationConfiguration which Spring auto-creates. This gives you the ProviderManager configured with your UserDetailsService and PasswordEncoder. Inject this bean into controllers/services to manually trigger authentication.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q9. What happens when logout is triggered in a JWT-based stateless API?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> This is a trick question. In a truly stateless JWT setup, server-side logout is impossible out of the box because the server holds no session to invalidate. The JWT remains valid until expiry. Options: (1) Client-side "logout" — delete the token from storage (token still valid server-side), (2) Token blacklist — store invalidated tokens in Redis until expiry (adds state, reduces stateless benefit), (3) Short expiry + refresh tokens — accept tokens expire soon anyway. Each has trade-offs.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Q10. What is the difference between .securityMatcher() and .requestMatchers() inside authorizeHttpRequests?</summary>
+    <div class="dbody">
+      <p><strong>Answer:</strong> <code>securityMatcher()</code> is at the SecurityFilterChain level — it determines which requests this entire chain handles. If the URL doesn't match, the chain is skipped entirely. <code>requestMatchers()</code> inside <code>authorizeHttpRequests()</code> is at the authorization rule level — within the chain, it maps specific URL patterns to access requirements. In short: securityMatcher = "does this chain care about this request?" requestMatchers = "within this chain, what's the access level for this URL?"</p>
+    </div>
+  </details>
+</div>
+
+<!-- ─── QUIZ ─── -->
+<div class="section" id="quiz">
+  <div class="sec-hdr"><div class="sec-num">📝</div><div><div class="sec-title">20 Quiz Questions</div><div class="sec-sub">Test your configuration knowledge — click to reveal answers</div></div></div>
+
+  <details><summary><span class="qnum">Q1</span> Which class replaced WebSecurityConfigurerAdapter in Spring Boot 3?</summary><div class="dbody"><strong>Answer: SecurityFilterChain (as a @Bean).</strong> You define a method annotated with @Bean that returns SecurityFilterChain, injecting HttpSecurity to configure it.</div></details>
+
+  <details><summary><span class="qnum">Q2</span> A user has authority "ROLE_ADMIN". Which of these grants access? hasRole("ADMIN") or hasAuthority("ADMIN")?</summary><div class="dbody"><strong>Answer: hasRole("ADMIN").</strong> hasRole("ADMIN") internally checks for "ROLE_ADMIN" — matches. hasAuthority("ADMIN") checks for exact string "ADMIN" — doesn't match "ROLE_ADMIN".</div></details>
+
+  <details><summary><span class="qnum">Q3</span> What happens if you put anyRequest().authenticated() before specific permitAll() rules?</summary><div class="dbody"><strong>Answer: The specific rules are never evaluated.</strong> Spring uses the first matching rule. anyRequest() matches everything, so all requests require authentication. The permitAll() rules below it are unreachable. Login endpoint returns 401.</div></details>
+
+  <details><summary><span class="qnum">Q4</span> Does a request to a permitAll() endpoint bypass the JWT filter?</summary><div class="dbody"><strong>Answer: No.</strong> All filters still run, including the JWT filter. The difference is only in authorization — even without a valid token, access is granted. But the filter still executes.</div></details>
+
+  <details><summary><span class="qnum">Q5</span> What session policy should a REST API with JWT use?</summary><div class="dbody"><strong>Answer: SessionCreationPolicy.STATELESS.</strong> This prevents Spring from creating or using HttpSessions, forcing every request to be independently authenticated via the JWT token.</div></details>
+
+  <details><summary><span class="qnum">Q6</span> Why is CSRF disabled for JWT APIs?</summary><div class="dbody"><strong>Answer:</strong> CSRF attacks exploit automatic browser cookie sending. JWT tokens are in Authorization headers, which browsers never auto-include in cross-site requests. CSRF protection is unnecessary for header-based authentication.</div></details>
+
+  <details><summary><span class="qnum">Q7</span> What does denyAll() do?</summary><div class="dbody"><strong>Answer: Always returns 403 Forbidden, regardless of authentication or role.</strong> No one can access the endpoint through normal security flow. Used to explicitly block certain URLs in production.</div></details>
+
+  <details><summary><span class="qnum">Q8</span> Which annotation is needed on your config class to enable Spring Security?</summary><div class="dbody"><strong>Answer: @EnableWebSecurity</strong> on a @Configuration class. In Spring Boot apps, it's often auto-configured, but explicitly adding it is good practice and required for custom security config.</div></details>
+
+  <details><summary><span class="qnum">Q9</span> What HTTP method does the default Spring logout endpoint accept?</summary><div class="dbody"><strong>Answer: POST.</strong> GET /logout is not valid by default (CSRF protection). POST /logout is required. You can customize the URL with .logoutUrl().</div></details>
+
+  <details><summary><span class="qnum">Q10</span> You have two SecurityFilterChain beans — @Order(1) for /api/public/** and @Order(2) for all other /api/**. A request comes to /api/public/tours. Which chain handles it?</summary><div class="dbody"><strong>Answer: @Order(1)</strong> — the /api/public/** chain. FilterChainProxy checks chains in order. @Order(1) has higher priority, its securityMatcher matches, so it handles the request.</div></details>
+
+  <details><summary><span class="qnum">Q11</span> What does .sessionManagement(s -> s.sessionCreationPolicy(STATELESS)) actually change internally?</summary><div class="dbody"><strong>Answer:</strong> It configures SecurityContextPersistenceFilter (or SecurityContextHolderFilter) to never save or load SecurityContext from HttpSession. No JSESSIONID is ever set. SecurityContext is cleared after every response.</div></details>
+
+  <details><summary><span class="qnum">Q12</span> What wildcard matches /api/tours/123 but NOT /api/tours/123/guests?</summary><div class="dbody"><strong>Answer: /api/tours/*</strong> (single asterisk matches one path segment). /api/tours/** (double asterisk) would match both.</div></details>
+
+  <details><summary><span class="qnum">Q13</span> True or False: .roles("ADMIN") in UserDetails.builder() stores "ROLE_ADMIN" as the authority.</summary><div class="dbody"><strong>Answer: TRUE.</strong> The .roles() method on the User builder automatically prepends "ROLE_" to whatever you pass. So .roles("ADMIN") stores "ROLE_ADMIN".</div></details>
+
+  <details><summary><span class="qnum">Q14</span> What is the purpose of addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)?</summary><div class="dbody"><strong>Answer:</strong> It inserts your custom JWT filter to execute BEFORE UsernamePasswordAuthenticationFilter in the filter chain. This ensures that JWT tokens are validated and SecurityContext is populated before any authentication checks happen.</div></details>
+
+  <details><summary><span class="qnum">Q15</span> What causes a session fixation attack and how does Spring prevent it?</summary><div class="dbody"><strong>Answer:</strong> An attacker sets a known session ID before a user logs in, then after login the same session ID is valid (now authenticated). Spring prevents this by creating a NEW session after successful authentication and copying attributes. The attacker's planted session ID becomes invalid. Configured via .sessionFixation().migrateSession() (default).</div></details>
+
+  <details><summary><span class="qnum">Q16</span> For a REST API returning JSON, how do you configure logout to return JSON instead of redirecting?</summary><div class="dbody"><strong>Answer:</strong> Use a custom LogoutSuccessHandler:<br/><code>.logoutSuccessHandler((req, res, auth) -> { res.setStatus(200); res.getWriter().write("{\"status\":\"logged out\"}"); })</code></div></details>
+
+  <details><summary><span class="qnum">Q17</span> True or False: Spring Boot auto-creates DaoAuthenticationProvider if UserDetailsService and PasswordEncoder beans exist.</summary><div class="dbody"><strong>Answer: TRUE.</strong> Spring Boot's security auto-configuration detects these beans and automatically wires a DaoAuthenticationProvider. Explicit configuration is only needed for customization.</div></details>
+
+  <details><summary><span class="qnum">Q18</span> What is the difference between .securityMatcher() on a SecurityFilterChain and requestMatchers() inside authorizeHttpRequests()?</summary><div class="dbody"><strong>Answer:</strong> securityMatcher = decides which URLs this entire SecurityFilterChain handles (chain-level routing). requestMatchers() inside authorizeHttpRequests = within this chain, defines access rules for specific URL patterns. One is chain selection; the other is authorization within the chain.</div></details>
+
+  <details><summary><span class="qnum">Q19</span> You configure .authorizeHttpRequests with .anyRequest().permitAll(). Is your app secure?</summary><div class="dbody"><strong>Answer: NO.</strong> anyRequest().permitAll() allows EVERYONE to access EVERY endpoint without authentication. This is the same as having no security at all. Always ensure your catch-all is .anyRequest().authenticated() unless you have specific reasons to expose everything.</div></details>
+
+  <details><summary><span class="qnum">Q20</span> What annotation limits a SecurityFilterChain bean's priority when multiple chains exist?</summary><div class="dbody"><strong>Answer: @Order.</strong> Lower number = higher priority = evaluated first by FilterChainProxy. Example: @Order(1) chain for /api/auth/** evaluated before @Order(2) chain for /**.</div></details>
+</div>
+
+<!-- ─── MEMORY ─── -->
+<div class="section" id="memory">
+  <div class="sec-hdr"><div class="sec-num">🧠</div><div><div class="sec-title">Never Forget These</div><div class="sec-sub">One-line tricks that make Spring Security config stick forever</div></div></div>
+
+  <div class="mem"><div class="trick">🏗️ SecurityFilterChain = Security blueprint</div><div class="exp">Defines which URLs this chain handles, what filters run, what authorization rules apply. Build it with HttpSecurity → .build().</div></div>
+  <div class="mem"><div class="trick">🔧 HttpSecurity = Security builder</div><div class="exp">Fluent API to configure each security module (CSRF, sessions, auth rules, filters). Each method configures one aspect. .build() assembles everything.</div></div>
+  <div class="mem"><div class="trick">🚦 requestMatchers = Traffic routing rules</div><div class="exp">First match wins. Most specific rules go FIRST. anyRequest() catch-all goes LAST. Always.</div></div>
+  <div class="mem"><div class="trick">🏷️ hasRole("X") = checks "ROLE_X" | hasAuthority("X") = checks "X" exactly</div><div class="exp">hasRole prepends ROLE_ automatically. hasAuthority is exact. Mix them up → mysterious 403.</div></div>
+  <div class="mem"><div class="trick">🗺️ STATELESS = no memory between requests</div><div class="exp">No sessions. No JSESSIONID. SecurityContext cleared after every request. JWT filter must run every time. Scales perfectly.</div></div>
+  <div class="mem"><div class="trick">🛡️ permitAll ≠ skip filters</div><div class="exp">Filters still run. Only authorization is always-pass. Your JWT filter still executes. Just won't block.</div></div>
+  <div class="mem"><div class="trick">❌ WebSecurityConfigurerAdapter = DELETED</div><div class="exp">Never use it in Spring Boot 3. Use @Bean SecurityFilterChain. If you see it in old code, rewrite it.</div></div>
+  <div class="mem"><div class="trick">📋 .roles("ADMIN") adds "ROLE_" prefix automatically</div><div class="exp">.authorities(new SimpleGrantedAuthority("ROLE_ADMIN")) is equivalent. Don't call .roles() with the prefix already included.</div></div>
+  <div class="mem"><div class="trick">🔄 JWT logout = client-side problem</div><div class="exp">Server can't truly invalidate a JWT. Expire it fast, use refresh tokens, or blacklist in Redis. No perfect answer exists.</div></div>
+  <div class="mem"><div class="trick">🚫 CSRF off for REST = correct</div><div class="exp">CSRF only matters when browsers auto-send credentials (cookies). JWT in headers → browsers never auto-include → CSRF irrelevant.</div></div>
+
+  <div style="margin-top:28px">
+    <h2>The Security Config Checklist (Production)</h2>
+    <div class="card blue" style="font-size:14px; line-height:2.1">
+      <p>✅ <code>@EnableWebSecurity</code> on config class</p>
+      <p>✅ <code>PasswordEncoder</code> bean defined (BCrypt)</p>
+      <p>✅ <code>AuthenticationManager</code> bean exposed</p>
+      <p>✅ CSRF disabled for REST API</p>
+      <p>✅ SessionCreationPolicy.STATELESS set</p>
+      <p>✅ Specific rules BEFORE <code>anyRequest()</code></p>
+      <p>✅ JWT filter added with <code>addFilterBefore()</code></p>
+      <p>✅ Role convention consistent (hasRole or hasAuthority, not both)</p>
+      <p>✅ <code>anyRequest().authenticated()</code> as catch-all</p>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:40px 0;color:var(--text2);border-top:1px solid var(--border);margin-top:20px">
+  <p>Spring Security Part 2 — Security Configuration & Access Rules Complete ✅</p>
+  <p style="margin-top:8px;font-size:13px">Next: Part 3 — JWT Filter Implementation | Part 4 — Method Security & @PreAuthorize</p>
+</div>
+
+</main>
+</div>
+
+<script>
+  window.addEventListener('scroll', () => {
+    const d = document.documentElement, t = d.scrollTop || document.body.scrollTop;
+    document.getElementById('pb').style.width = (t / (d.scrollHeight - d.clientHeight) * 100) + '%';
+  });
+  document.querySelectorAll('.section[id]').forEach(s => {
+    new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting)
+          document.querySelectorAll('.nav-item').forEach(n =>
+            n.classList.toggle('active', n.getAttribute('href') === '#' + e.target.id));
+      });
+    }, { threshold: 0.3 }).observe(s);
+  });
+</script>
+</body>
+</html>
+
